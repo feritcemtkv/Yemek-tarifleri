@@ -32,7 +32,8 @@ struct AnaEkran: View {
                 BaglantiHatasi(mesaj: hata) { durum.yenidenDene() }
             }
         }
-        .background(Color(red: 0.965, green: 0.953, blue: 0.933).ignoresSafeArea())
+        .background(Color(red: 0.890, green: 0.965, blue: 0.953).ignoresSafeArea())   // açık turkuaz (#e3f6f3)
+        .preferredColorScheme(.light)
     }
 }
 

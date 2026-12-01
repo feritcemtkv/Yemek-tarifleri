@@ -599,7 +599,7 @@ const ACTIVE = (j) => j.durum === 'bekliyor' || j.durum === 'isleniyor';
 const seen = new Set(store.get('jobs_seen', []));
 
 function renderJobs() {
-  const jobs = (state.jobs || []).filter((j) => ACTIVE(j) || j.durum === 'hata' || (j.durum === 'bitti' && !seen.has(j.id)));
+  const jobs = (state.jobs || []).filter((j) => ACTIVE(j) || (j.durum === 'hata' && !seen.has(j.id)));
   $('jobs').innerHTML = jobs.map((j) => {
     const etiket = j.url ? j.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48) : 'Yapıştırılan metin';
     if (ACTIVE(j)) return `<li class="job"><span class="spinner" aria-hidden="true"></span>

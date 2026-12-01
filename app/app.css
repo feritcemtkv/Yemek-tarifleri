@@ -1,10 +1,10 @@
 :root {
-  --bg: #f6f3ee;
+  --bg: #e3f6f3;
   --surface: #ffffff;
-  --surface-2: #efebe4;
-  --text: #24201c;
-  --muted: #776f66;
-  --line: #e3ddd4;
+  --surface-2: #d2eeea;
+  --text: #16302c;
+  --muted: #557571;
+  --line: #c2e2dd;
   --accent: #c2410c;
   --accent-ink: #ffffff;
   --accent-soft: #fbe9df;
@@ -12,23 +12,8 @@
   --radius: 14px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  color-scheme: light dark;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1a1816;
-    --surface: #252220;
-    --surface-2: #2f2b28;
-    --text: #f2ede7;
-    --muted: #a69d93;
-    --line: #3a3531;
-    --accent: #fb923c;
-    --accent-ink: #1a1816;
-    --accent-soft: #3b2619;
-    --danger: #f87171;
-  }
-}
-
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body {
@@ -305,23 +290,6 @@ dialog p { margin: 0 0 16px; }
   --tatli-bg: #fde3ef;  --tatli-ink: #be185d;
   --hamur-bg: #f3e9d6;  --hamur-ink: #8a6532;
   --icecek-bg: #dcf4f9;  --icecek-ink: #0e7490;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --et-bg: #3a2220;      --et-ink: #f4a39a;
-    --tavuk-bg: #3d3412;   --tavuk-ink: #f7d755;
-    --deniz-bg: #1b2d3d;   --deniz-ink: #8cc2f0;
-    --salata-bg: #1d3220;  --salata-ink: #93d39c;
-    --makarna-bg: #2b2826; --makarna-ink: #e5dfd8;
-    --meze-bg: #3d2614;    --meze-ink: #f8b072;
-    --corba-bg: #33261c;   --corba-ink: #d9b08c;
-    --atistirmalik-bg: #2a2340;  --atistirmalik-ink: #c4b2f5;
-    --sos-bg: #15312d;  --sos-ink: #7fd6c8;
-    --kahvalti-bg: #2b3214;  --kahvalti-ink: #c5dc7a;
-    --tatli-bg: #3d1a2a;  --tatli-ink: #f59ac4;
-    --hamur-bg: #332a1c;  --hamur-ink: #dcc092;
-    --icecek-bg: #14303a;  --icecek-ink: #79d0e4;
-  }
 }
 .kat-et      { --kat-bg: var(--et-bg);      --kat-ink: var(--et-ink); }
 .kat-tavuk   { --kat-bg: var(--tavuk-bg);   --kat-ink: var(--tavuk-ink); }
