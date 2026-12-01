@@ -222,7 +222,7 @@ function renderChips() {
 // Ana sayfa: her kategori, o kategoriden bir tarifin fotoğrafıyla gösterilir.
 // Yalnızca "Tümü" açıkken ve arama yokken. İlk kategori (sıralamada en üstteki) geniş kutu olur.
 function kategoriFotosu(liste) {
-  const r = liste.find((x) => x.favorite && x.kapak) || liste.find((x) => x.kapak);
+  const r = liste.find((x) => x.kapak);   // en son eklenen, kapağı olan tarif
   return r ? fileUrl(r, 'kapak', '800x600') : '';
 }
 function renderKutular(cats) {
@@ -233,8 +233,15 @@ function renderKutular(cats) {
   if (!goster) return;
   const ogeler = cats.slice(2).map((c) => ({ c, liste: state.recipes.filter((r) => r.category === c) }));
   const favoriler = state.recipes.filter((r) => r.favorite);
-  if (favoriler.length) ogeler.push({ c: 'Favoriler', liste: favoriler });
-  kutu.innerHTML = ogeler.map(({ c, liste }, i) => {
+  if (favoriler.length) ogeler.push({ c: 'Favoriler', liste: favoriler, favori: true });
+  kutu.innerHTML = ogeler.map(({ c, liste, favori }, i) => {
+    if (favori) {
+      return `
+    <button class="kutu kutu-favori" data-cat="Favoriler">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>
+      <span class="kutu-yazi"><span class="kutu-ad">Favoriler</span><span class="kutu-say">${liste.length} tarif</span></span>
+    </button>`;
+    }
     const foto = kategoriFotosu(liste);
     return `
     <button class="kutu${i === 0 ? ' kutu-genis' : ''}${foto ? '' : ' kutu-fotosuz'}" data-cat="${esc(c)}">

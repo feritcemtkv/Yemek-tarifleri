@@ -434,3 +434,6 @@ body[data-kat="makarna"] .meta span, body[data-kat="makarna"] .note { background
   .kutu:hover img { transform: scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) { .kutu img { transition: none; } .kutu:hover img, .kutu:active img { transform: none; } }
+.kutu-favori { background: var(--accent); }
+.kutu-favori::after { display: none; }
+.kutu-favori svg { position: absolute; top: 14px; left: 14px; width: 30px; height: 30px; fill: #fff; opacity: 0.95; }
