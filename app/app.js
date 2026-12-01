@@ -219,25 +219,32 @@ function renderChips() {
   renderKutular(cats);
 }
 
-// Ana sayfadaki kategori kutuları: simge, ad ve tarif sayısı. Yalnızca "Tümü" açıkken ve arama yokken.
-const KAT_SIMGE = { et: '🥩', tavuk: '🍗', deniz: '🐟', makarna: '🍝', meze: '🫒', corba: '🍲', salata: '🥗',
-  atistirmalik: '🍟', sos: '🥣', kahvalti: '🍳', tatli: '🍰', hamur: '🥐', icecek: '🥤' };
+// Ana sayfa: her kategori, o kategoriden bir tarifin fotoğrafıyla gösterilir.
+// Yalnızca "Tümü" açıkken ve arama yokken. İlk kategori (sıralamada en üstteki) geniş kutu olur.
+function kategoriFotosu(liste) {
+  const r = liste.find((x) => x.favorite && x.kapak) || liste.find((x) => x.kapak);
+  return r ? fileUrl(r, 'kapak', '800x600') : '';
+}
 function renderKutular(cats) {
   const kutu = $('kutular');
   const goster = state.filter.category === 'Tümü' && !state.filter.q && cats.length > 2;
   kutu.hidden = !goster;
   $('chips').hidden = goster;   // kutular görünürken üstteki düğme satırı tekrar etmesin
   if (!goster) return;
-  const favori = state.recipes.filter((r) => r.favorite).length;
-  const say = (c) => state.recipes.filter((r) => r.category === c).length;
-  kutu.innerHTML = cats.slice(2).map((c) => `
-    <button class="kutu${katSinif(c)}" data-cat="${esc(c)}">
-      <span class="kutu-simge" aria-hidden="true">${KAT_SIMGE[katRenk(c)] || '🍽️'}</span>
-      <span class="kutu-ad">${esc(c)}</span>
-      <span class="kutu-say">${say(c)} tarif</span>
-    </button>`).join('')
-    + (favori ? `<button class="kutu kutu-fav" data-cat="Favoriler"><span class="kutu-simge" aria-hidden="true">♥</span>
-      <span class="kutu-ad">Favoriler</span><span class="kutu-say">${favori} tarif</span></button>` : '');
+  const ogeler = cats.slice(2).map((c) => ({ c, liste: state.recipes.filter((r) => r.category === c) }));
+  const favoriler = state.recipes.filter((r) => r.favorite);
+  if (favoriler.length) ogeler.push({ c: 'Favoriler', liste: favoriler });
+  kutu.innerHTML = ogeler.map(({ c, liste }, i) => {
+    const foto = kategoriFotosu(liste);
+    return `
+    <button class="kutu${i === 0 ? ' kutu-genis' : ''}${foto ? '' : ' kutu-fotosuz'}" data-cat="${esc(c)}">
+      ${foto ? `<img src="${esc(foto)}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">` : ''}
+      <span class="kutu-yazi">
+        <span class="kutu-ad">${esc(c)}</span>
+        <span class="kutu-say">${liste.length} tarif</span>
+      </span>
+    </button>`;
+  }).join('');
 }
 
 // Bilgisayarda soldaki menü: kategoriler ve tarif sayıları.
