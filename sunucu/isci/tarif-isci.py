@@ -61,8 +61,13 @@ class Hata(Exception):
 # ---------------------------------------------------------------- PocketBase
 
 class Sunucu:
+    # PocketBase yönetici belirteçleri bir süre sonra geçersiz olur; geçersiz belirteçle yapılan
+    # listeleme hata vermez, boş liste döner. Bu yüzden belirteci süresi dolmadan yenile.
+    YENILEME = 30 * 60   # saniye
+
     def __init__(self):
         self.token = None
+        self.alindi = 0.0
 
     def giris(self):
         sifre = secrets.token_urlsafe(24)
@@ -71,6 +76,7 @@ class Sunucu:
         self.token = self._istek("POST", "/api/collections/_superusers/auth-with-password",
                                  json.dumps({"identity": HESAP, "password": sifre}).encode(),
                                  "application/json", yetki=False)["token"]
+        self.alindi = time.time()
 
     def _istek(self, yontem, yol, govde=None, tur=None, yetki=True):
         h = {}
@@ -84,7 +90,7 @@ class Sunucu:
             return json.loads(veri) if veri else None
 
     def istek(self, yontem, yol, govde=None, tur=None):
-        if not self.token:
+        if not self.token or time.time() - self.alindi > self.YENILEME:
             self.giris()
         try:
             return self._istek(yontem, yol, govde, tur)
