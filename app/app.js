@@ -245,7 +245,7 @@ function renderKutular(cats) {
     const foto = kategoriFotosu(liste);
     return `
     <button class="kutu${i === 0 ? ' kutu-genis' : ''}${foto ? '' : ' kutu-fotosuz'}" data-cat="${esc(c)}">
-      ${foto ? `<img src="${esc(foto)}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">` : ''}
+      ${foto ? `<img src="${esc(foto)}" alt="" decoding="async">` : ''}
       <span class="kutu-yazi">
         <span class="kutu-ad">${esc(c)}</span>
         <span class="kutu-say">${liste.length} tarif</span>
