@@ -398,3 +398,41 @@ body[data-kat]:not([data-kat=""]) .note { background: color-mix(in srgb, var(--s
 body[data-kat="makarna"] .meta span, body[data-kat="makarna"] .note { background: var(--surface-2); }
 @media (prefers-reduced-motion: reduce) { body[data-kat] { transition: none; } }
 .empty .btn { display: flex; margin: 14px auto 0; }
+
+/* ---------- Ana sayfa kategori kutuları ---------- */
+.kutular {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  padding: 2px 16px 18px;
+}
+.kutu {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0;
+  padding: 10px 12px 11px; border-radius: 14px; cursor: pointer; text-align: left; font: inherit; color: var(--text);
+  background: var(--kat-bg, var(--surface)); border: 1px solid color-mix(in srgb, var(--kat-ink, var(--text)) 16%, transparent);
+}
+.kutu:active { transform: scale(0.97); }
+.kutu-simge { font-size: 22px; line-height: 1.1; }
+.kutu-ad { font-size: 14px; font-weight: 700; line-height: 1.2; color: var(--kat-ink, var(--text)); overflow-wrap: anywhere; margin-top: 4px; }
+.kutu-say { font-size: 12px; color: var(--muted); }
+.kutu-fav { --kat-bg: var(--accent-soft); --kat-ink: var(--accent); }
+.kutu-fav .kutu-simge { color: var(--accent); }
+@media (min-width: 760px) {
+  .kutular { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 4px 28px 24px; }
+  .kutu { padding: 14px 16px; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .kutu:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgb(0 0 0 / 0.07); }
+  .kutu-simge { font-size: 26px; }
+  .kutu-ad { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .kutu, .kutu:hover, .kutu:active { transition: none; transform: none; } }
+
+/* ---------- Tarif sayfasında video/fotoğraf boyutu: ekranı kaplamasın ---------- */
+.detail-media { display: flex; justify-content: center; }
+.detail-media video, .detail-media img { width: auto; max-width: 100%; max-height: 42vh; max-height: 42dvh; }
+@media (min-width: 760px) {
+  .detail-media { max-width: 420px; margin-left: 0; margin-right: auto; }
+  .detail-media video, .detail-media img { max-height: 55vh; }
+}
+@media (min-width: 1000px) {
+  .detail.has-media { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+  .detail.has-media .detail-media { max-width: none; }
+  .detail.has-media .detail-media video, .detail.has-media .detail-media img { width: 100%; max-height: 65vh; object-fit: contain; }
+}

@@ -216,6 +216,28 @@ function renderChips() {
     `<button class="chip${katSinif(c)}" aria-pressed="${c === state.filter.category}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   if (!$('view-list').hidden) document.body.dataset.kat = katRenk(state.filter.category);
   renderSidebar(cats);
+  renderKutular(cats);
+}
+
+// Ana sayfadaki kategori kutuları: simge, ad ve tarif sayısı. Yalnızca "Tümü" açıkken ve arama yokken.
+const KAT_SIMGE = { et: '🥩', tavuk: '🍗', deniz: '🐟', makarna: '🍝', meze: '🫒', corba: '🍲', salata: '🥗',
+  atistirmalik: '🍟', sos: '🥣', kahvalti: '🍳', tatli: '🍰', hamur: '🥐', icecek: '🥤' };
+function renderKutular(cats) {
+  const kutu = $('kutular');
+  const goster = state.filter.category === 'Tümü' && !state.filter.q && cats.length > 2;
+  kutu.hidden = !goster;
+  $('chips').hidden = goster;   // kutular görünürken üstteki düğme satırı tekrar etmesin
+  if (!goster) return;
+  const favori = state.recipes.filter((r) => r.favorite).length;
+  const say = (c) => state.recipes.filter((r) => r.category === c).length;
+  kutu.innerHTML = cats.slice(2).map((c) => `
+    <button class="kutu${katSinif(c)}" data-cat="${esc(c)}">
+      <span class="kutu-simge" aria-hidden="true">${KAT_SIMGE[katRenk(c)] || '🍽️'}</span>
+      <span class="kutu-ad">${esc(c)}</span>
+      <span class="kutu-say">${say(c)} tarif</span>
+    </button>`).join('')
+    + (favori ? `<button class="kutu kutu-fav" data-cat="Favoriler"><span class="kutu-simge" aria-hidden="true">♥</span>
+      <span class="kutu-ad">Favoriler</span><span class="kutu-say">${favori} tarif</span></button>` : '');
 }
 
 // Bilgisayarda soldaki menü: kategoriler ve tarif sayıları.
@@ -240,6 +262,7 @@ function kategoriSec(e) {
 }
 $('chips').addEventListener('click', kategoriSec);
 $('side-nav').addEventListener('click', kategoriSec);
+$('kutular').addEventListener('click', (e) => { kategoriSec(e); window.scrollTo({ top: 0 }); });
 
 function matches(r) {
   const { q, category } = state.filter;
