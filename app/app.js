@@ -5,7 +5,7 @@
    saklanır, böylece bağlantı yokken de tarifler açılır. */
 
 const COLLECTION = 'tarifler';
-const DEFAULT_CATEGORIES = ['Ana Yemek', 'Çorba', 'Tatlı', 'Hamur İşi', 'Kahvaltılık', 'Salata', 'Meze', 'Makarna', 'Et Yemeği', 'Tavuk Yemeği', 'Deniz Ürünleri', 'Atıştırmalık', 'Sos', 'İçecek'];
+const DEFAULT_CATEGORIES = ['Çorba', 'Tatlı', 'Hamur İşi', 'Kahvaltılık', 'Salata', 'Meze', 'Makarna', 'Et Yemeği', 'Tavuk Yemeği', 'Deniz Ürünleri', 'Atıştırmalık', 'Sos', 'İçecek'];
 
 const store = {
   get(key, fallback = null) {
@@ -279,6 +279,13 @@ function matches(r) {
 
 function renderList() {
   renderChips();
+  // Ana sayfa ("Tümü", arama yok): yalnızca kategori kutuları; tarifler kutuya dokununca açılır.
+  if (state.filter.category === 'Tümü' && !state.filter.q && !$('kutular').hidden) {
+    $('cards').innerHTML = '';
+    $('empty').hidden = true;
+    renderJobs();
+    return;
+  }
   const list = state.recipes.filter(matches);
   const gruplu = state.filter.category === 'Tümü' || state.filter.category === 'Favoriler';
   if (gruplu) list.sort((a, b) => kategoriKarsilastir(a.category || '', b.category || ''));   // sıralama kararlı: grup içinde en yeni üstte

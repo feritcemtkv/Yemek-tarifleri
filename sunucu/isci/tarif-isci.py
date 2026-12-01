@@ -45,7 +45,7 @@ CLAUDE = shutil.which("claude") or str(EV / ".local" / "bin" / "claude")
 WHISPER_MODEL = os.environ.get("TARIF_WHISPER", "small")
 CLAUDE_SURE = 900          # saniye
 EN_FAZLA_KARE = 30
-VARSAYILAN_KATEGORILER = ["Ana Yemek", "Çorba", "Tatlı", "Hamur İşi", "Kahvaltılık", "Salata",
+VARSAYILAN_KATEGORILER = ["Çorba", "Tatlı", "Hamur İşi", "Kahvaltılık", "Salata",
                           "Meze", "Makarna", "Et Yemeği", "Tavuk Yemeği", "Deniz Ürünleri",
                           "Atıştırmalık", "Sos", "İçecek"]
 
