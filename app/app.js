@@ -107,6 +107,7 @@ function toRecord(r) {
     instructions: r.instructions?.trim() || '',
     url: r.url?.trim() || '',
     favorite: !!r.favorite,
+    yapildi: !!r.yapildi,
     ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, String(r[k] ?? '').trim()])),
   };
 }
@@ -313,6 +314,9 @@ function renderKatBant() {
   const anaSayfa = kat === 'Tümü';
   $('kat-geri').hidden = anaSayfa;
   $('liste-baslik').hidden = !anaSayfa;
+  // "+" ve ayarlar yalnızca ana sayfada; kategori sayfasında gerek yok.
+  $('btn-add').hidden = !anaSayfa;
+  $('btn-settings').hidden = !anaSayfa;
   const bant = $('kat-bant');
   bant.hidden = anaSayfa;
   if (anaSayfa) return;
@@ -374,6 +378,7 @@ function renderList() {
     : `<strong>Henüz tarif yok</strong>“Tarif ekle” ile bir Instagram bağlantısı yapıştır; Claude videoyu izleyip tarifi çıkarsın.`;
 }
 
+const TIK_KUCUK = '<svg class="card-yapildi" viewBox="0 0 24 24" aria-label="yapıldı"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const KALP_KUCUK = '<svg class="card-fav" viewBox="0 0 24 24" aria-label="favori"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>';
 function kart(r, gruplu = false) {
   return `
@@ -382,7 +387,7 @@ function kart(r, gruplu = false) {
         srcset="${esc(fileUrl(r, 'kapak', '400x400f'))} 400w, ${esc(fileUrl(r, 'kapak', '800x600'))} 800w"
         sizes="(min-width: 760px) 440px, 64px" alt="" loading="lazy">` : ''}
       <div class="card-body">
-      <div class="card-title">${esc(r.title)}${r.favorite ? KALP_KUCUK : ''}</div>
+      <div class="card-title">${esc(r.title)}${r.yapildi ? TIK_KUCUK : ''}${r.favorite ? KALP_KUCUK : ''}</div>
       ${(r.ingredients || []).length ? `<div class="card-sub">${esc(r.ingredients.join(', '))}</div>` : ''}
       </div>
       <svg class="card-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -467,6 +472,7 @@ function renderDetail(r) {
 
   $('wake-toggle')?.addEventListener('change', (e) => (e.target.checked ? holdWake() : releaseWake()));
   setFavButton(r.favorite);
+  setYaptimButton(r.yapildi);
 }
 
 function safeUrl(u) {
@@ -479,21 +485,31 @@ function setFavButton(on) {
   $('btn-fav').setAttribute('aria-pressed', String(!!on));
 }
 
-$('btn-fav').addEventListener('click', async () => {
+function setYaptimButton(on) {
+  $('btn-yaptim').classList.toggle('on', !!on);
+  $('btn-yaptim').setAttribute('aria-label', on ? 'Yapıldı işaretini kaldır' : 'Yaptım olarak işaretle');
+  $('btn-yaptim').setAttribute('aria-pressed', String(!!on));
+}
+
+// Tarifteki bir açık/kapalı alanı (favori, yapıldı) değiştirip sunucuya kaydeder.
+async function alanDegistir(alan, goster, hataMetni) {
   const r = state.current;
   if (!r) return;
-  const next = !r.favorite;
-  setFavButton(next);
+  const next = !r[alan];
+  goster(next);
   yerel({ tur: 'titresim', stil: 'hafif' });
   try {
-    const rec = await api(`/api/collections/${COLLECTION}/records/${r.id}`, { method: 'PATCH', body: { favorite: next } });
+    const rec = await api(`/api/collections/${COLLECTION}/records/${r.id}`, { method: 'PATCH', body: { [alan]: next } });
     state.current = rec;
     upsertLocal(rec);
   } catch (e) {
-    setFavButton(r.favorite);
-    toast(e.status === 0 ? 'Bağlantı yok, favori kaydedilemedi.' : e.message);
+    goster(r[alan]);
+    toast(e.status === 0 ? hataMetni : e.message);
   }
-});
+}
+
+$('btn-fav').addEventListener('click', () => alanDegistir('favorite', setFavButton, 'Bağlantı yok, favori kaydedilemedi.'));
+$('btn-yaptim').addEventListener('click', () => alanDegistir('yapildi', setYaptimButton, 'Bağlantı yok, işaret kaydedilemedi.'));
 
 $('btn-edit').addEventListener('click', () => openEdit(state.current));
 
@@ -558,6 +574,7 @@ function readForm() {
     instructions: $('f-instructions').value,
     url: $('f-url').value,
     favorite: state.editing?.favorite,
+    yapildi: state.editing?.yapildi,
     yazar: state.editing?.yazar,
     ...Object.fromEntries(['porsiyon', 'hazirlik', 'pisirme', 'notlar', 'thermomix'].map((k) => [k, $('f-' + k).value])),
   });

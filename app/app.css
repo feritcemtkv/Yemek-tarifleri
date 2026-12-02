@@ -203,7 +203,11 @@ label { display: block; font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
 .card-body { min-width: 0; flex: 1; }
 .card-title { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .card-sub { font-size: 15px; color: var(--soluk); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-fav { width: 14px; height: 14px; fill: var(--vurgu); vertical-align: -1px; margin-left: 6px; }
+.card-fav { width: 14px; height: 14px; fill: #d6455d; vertical-align: -1px; margin-left: 6px; }
+.card-yapildi { width: 15px; height: 15px; fill: none; stroke: var(--vurgu); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; margin-left: 6px; }
+#btn-fav.on { color: #d6455d; }
+#btn-yaptim.on { background: radial-gradient(circle, var(--vurgu) 16px, transparent 16.5px); color: #fff; }
+#btn-yaptim.on svg { fill: none; stroke-width: 2.6; }
 .card-ok { width: 18px; height: 18px; color: #b6c1bf; stroke-width: 2.4; }
 
 /* Arama sonuçlarındaki kategori başlıkları (liste içinde) */
@@ -240,10 +244,13 @@ label { display: block; font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
    Tarif sayfası
    ===================================================================== */
 .detail { padding: 0 var(--kenar-sag) 0 var(--kenar); }
-.detail-media {
-  display: flex; justify-content: center; margin: 4px 0 20px; border-radius: 16px; overflow: hidden; background: #111a1a;
+.detail-media {   /* sabit boyutlu kutu: kapak, yüklenme ve oynatma sırasında boyut değişmez */
+  position: relative; margin: 4px 0 20px; border-radius: 16px; overflow: hidden; background: #111a1a;
+  aspect-ratio: 4 / 3; max-height: 46dvh; width: 100%;
 }
-.detail-media video, .detail-media img { display: block; width: auto; max-width: 100%; max-height: 42dvh; object-fit: contain; }
+.detail-media video, .detail-media img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #111a1a;
+}
 .kat-etiket { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; color: var(--soluk); }
 .kat-etiket::before { content: ""; width: 9px; height: 9px; border-radius: 999px; background: var(--kat, var(--soluk)); }
 .detail h1 { font: 700 30px/1.12 var(--baslik); letter-spacing: -0.03em; margin: 6px 0 14px; overflow-wrap: anywhere; text-wrap: balance; }
@@ -379,8 +386,7 @@ dialog p { margin: 0 0 16px; }
   .grup-baslik { grid-column: 1 / -1; padding: 16px 2px 0; }
   .cards > li.grup-baslik:first-child { padding-top: 0; }
 
-  .detail-media { max-width: 420px; }
-  .detail-media video, .detail-media img { max-height: 55vh; }
+  .detail-media { max-width: 520px; }
   .jobs { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 }
 
@@ -417,8 +423,7 @@ dialog p { margin: 0 0 16px; }
   #view-list #btn-add, #view-list #btn-settings { display: none; }
 
   .detail.has-media { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 640px); gap: 40px; align-items: start; }
-  .detail.has-media .detail-media { position: sticky; top: calc(64px + var(--ust)); margin: 0; max-width: none; }
-  .detail.has-media .detail-media video, .detail.has-media .detail-media img { width: 100%; max-height: 70vh; }
+  .detail.has-media .detail-media { position: sticky; top: calc(64px + var(--ust)); margin: 0; max-width: none; aspect-ratio: 3 / 4; max-height: none; }
   .detail:not(.has-media) .detail-body { max-width: 640px; }
   .detail h1 { font-size: 36px; }
 }
