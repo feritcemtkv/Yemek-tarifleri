@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tariflerim</title>
 <meta name="description" content="Kişisel tarif arşivi">
-<meta name="theme-color" content="#f2f6f5">
+<meta name="theme-color" content="#f2f5f4">
 <meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@
   <div class="login">
     <img src="icons/icon-192.png" alt="" class="login-icon" width="72" height="72">
     <h1>Tariflerim</h1>
-    <p class="muted">Surface'taki tarif arşivine giriş yap.</p>
+    <p class="muted">Tarif arşivine giriş yap.</p>
     <form id="login-form" novalidate>
       <label for="login-email">E-posta</label>
       <input id="login-email" type="email" autocomplete="username" autocapitalize="off" required>
@@ -34,7 +34,7 @@
       <button type="submit" class="btn primary block" id="login-btn">Giriş yap</button>
     </form>
     <details class="server-box">
-      <summary>Sunucu adresi</summary>
+      <summary>Gelişmiş</summary>
       <label for="login-server">Adres (boş bırakılırsa bu sayfanın adresi)</label>
       <input id="login-server" type="url" placeholder="https://tarif.ornek.com" autocapitalize="off">
     </details>
@@ -55,15 +55,23 @@
   </aside>
   <div class="list-main">
   <header class="topbar">
-    <h1 class="title">Tariflerim</h1>
+    <button class="geri-btn" id="kat-geri" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Tariflerim</span>
+    </button>
+    <h1 class="title" id="liste-baslik">Tariflerim</h1>
     <div class="topbar-actions">
+      <button class="icon-btn" id="btn-add" aria-label="Tarif ekle" title="Tarif ekle">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
       <button class="icon-btn" id="btn-settings" aria-label="Ayarlar" title="Ayarlar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
       </button>
     </div>
   </header>
+  <header class="kat-bant" id="kat-bant" hidden></header>
   <div class="search-wrap">
     <label for="search" class="sr-only">Tariflerde ara</label>
+    <svg class="search-ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
     <input id="search" type="search" placeholder="Tarif veya malzeme ara" autocomplete="off" enterkeyhint="search">
   </div>
   <nav class="chips" id="chips" aria-label="Kategoriler"></nav>
@@ -72,10 +80,6 @@
   <ul class="jobs" id="jobs" aria-label="Hazırlanan tarifler" aria-live="polite"></ul>
   <ul class="cards" id="cards"></ul>
   <div class="empty" id="empty" hidden></div>
-  <button class="fab" id="btn-add" aria-label="Yeni tarif ekle">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-    <span>Tarif ekle</span>
-  </button>
   </div>
 </section>
 
@@ -108,15 +112,16 @@
   </header>
   <div class="form-page">
     <form class="ai-box" id="ai-box" novalidate>
-      <label for="ig-url">Instagram bağlantısı</label>
+      <h2 class="kart-baslik">Instagram'dan ekle</h2>
+      <label for="ig-url">Gönderi bağlantısı</label>
       <input id="ig-url" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://www.instagram.com/reel/…">
       <details class="ig-metin">
         <summary>Bağlantı yerine tarif metni yapıştır</summary>
         <label for="ig-metin" class="sr-only">Tarif metni</label>
         <textarea id="ig-metin" rows="5" placeholder="Yabancı bir tarif, malzeme listesi…"></textarea>
       </details>
-      <button type="submit" class="btn primary block" id="btn-ig">Claude'a izlet ve tarifi çıkar</button>
-      <p class="hint">Surface videoyu indirir. Açıklamada tarif varsa Türkçeye çevrilir, yoksa Claude videoyu izleyip tarifi çıkarır. Birkaç dakika sürebilir; bu sırada uygulamayı kapatabilirsin.</p>
+      <button type="submit" class="btn primary block" id="btn-ig">Tarifi çıkar</button>
+      <p class="hint">Videoyu Claude izler, tarifi Türkçe yazar. Birkaç dakika sürebilir; uygulamayı kapatabilirsin.</p>
       <p id="ig-error" class="error" role="alert" hidden></p>
     </form>
     <h2 class="group-title" id="elle-baslik">Ya da elle yaz</h2>
@@ -165,17 +170,17 @@
   </header>
   <div class="form-page">
     <h2 class="group-title">Yedek</h2>
-    <div class="group">
-      <button class="btn secondary block" id="btn-export">Tüm tarifleri indir (JSON)</button>
-      <label for="import-file" class="btn secondary block file-btn">Dosyadan tarif aktar</label>
+    <div class="satirlar">
+      <button class="satir" id="btn-export"><span>Tüm tarifleri indir</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <label for="import-file" class="satir"><span>Dosyadan tarif aktar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></label>
       <input id="import-file" type="file" accept="application/json,.json" class="sr-only">
-      <p class="hint">Eski arşivden veya indirilen yedekten gelen tarifler eklenir; mevcut tarifler silinmez.</p>
-      <p class="hint" id="import-status" role="status"></p>
     </div>
+    <p class="hint grup-not">İçe aktarılan tarifler eklenir; mevcut tarifler silinmez.</p>
+    <p class="hint grup-not" id="import-status" role="status"></p>
     <h2 class="group-title">Hesap</h2>
-    <div class="group">
-      <p class="hint" id="s-account"></p>
-      <button class="btn danger-text block" id="btn-logout">Çıkış yap</button>
+    <div class="satirlar">
+      <div class="satir satir-bilgi"><span>Giriş yapılan hesap</span><span class="muted" id="s-account"></span></div>
+      <button class="satir satir-tehlike" id="btn-logout"><span>Çıkış yap</span></button>
     </div>
   </div>
 </section>

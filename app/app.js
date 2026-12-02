@@ -29,6 +29,11 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+// iPhone/iPad uygulamasının içindeysek yerel köprü (titreşim, ekran kapanmasın).
+const YEREL = !!window.webkit?.messageHandlers?.tariflerim;
+function yerel(mesaj) {
+  try { window.webkit?.messageHandlers?.tariflerim?.postMessage(mesaj); } catch { /* tarayıcıda yok */ }
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const trLower = (s) => String(s ?? '').toLocaleLowerCase('tr');
 // Arama için: büyük/küçük harf ve Türkçe harf farkını yok say (ı=i, ş=s, ğ=g, ü=u, ö=o, ç=c).
@@ -164,6 +169,10 @@ window.addEventListener('popstate', () => {
     if (!state.current) return go('list', { push: false });
     renderDetail(state.current);
   }
+  if (view === 'list' || !VIEWS.includes(view)) {
+    state.filter.category = history.state?.kat || 'Tümü';
+    if (state.filter.q) { state.filter.q = ''; $('search').value = ''; }
+  }
   if (VIEWS.includes(view) && view !== 'login') go(view, { push: false }); else go('list', { push: false });
   if (view === 'list') renderList();
 });
@@ -268,15 +277,45 @@ function renderSidebar(cats) {
 function kategoriSec(e) {
   const b = e.target.closest('[data-cat]');
   if (!b) return;
-  state.filter.category = b.dataset.cat;
+  kategoriyeGit(b.dataset.cat);
+}
+
+function kategoriyeGit(yeni) {
+  const onceki = state.filter.category;
   // Kategori seçince eski arama metni listeyi boş göstermesin.
   if (state.filter.q || $('search').value) { $('search').value = ''; state.filter.q = ''; }
+  if (yeni === 'Tümü') {
+    if (history.state?.kat) { history.back(); return; }   // popstate ana sayfayı çizer
+  } else if (onceki === 'Tümü') {
+    history.pushState({ view: 'list', kat: yeni }, '', '#list');
+  } else {
+    history.replaceState({ view: 'list', kat: yeni }, '', '#list');
+  }
+  state.filter.category = yeni;
   renderList();
-  if (e.currentTarget.id === 'side-nav') window.scrollTo({ top: 0 });
+  window.scrollTo({ top: 0 });
+}
+
+$('kat-geri').addEventListener('click', () => kategoriyeGit('Tümü'));
+
+// Kategori sayfasının başındaki fotoğraflı şerit ve üst çubuk başlığı.
+function renderKatBant() {
+  const kat = state.filter.category;
+  const anaSayfa = kat === 'Tümü';
+  $('kat-geri').hidden = anaSayfa;
+  $('liste-baslik').hidden = !anaSayfa;
+  const bant = $('kat-bant');
+  bant.hidden = anaSayfa;
+  if (anaSayfa) return;
+  const liste = kat === 'Favoriler' ? state.recipes.filter((r) => r.favorite) : state.recipes.filter((r) => r.category === kat);
+  const foto = kategoriFotosu(liste);
+  bant.className = `kat-bant${katSinif(kat)}${foto ? '' : ' kat-bant-fotosuz'}`;
+  bant.innerHTML = `${foto ? `<img src="${esc(foto)}" alt="">` : ''}
+    <div class="kat-bant-yazi"><h1>${esc(kat)}</h1><span>${liste.length} tarif</span></div>`;
 }
 $('chips').addEventListener('click', kategoriSec);
 $('side-nav').addEventListener('click', kategoriSec);
-$('kutular').addEventListener('click', (e) => { kategoriSec(e); window.scrollTo({ top: 0 }); });
+$('kutular').addEventListener('click', kategoriSec);
 
 function matches(r) {
   const { q, category } = state.filter;
@@ -293,6 +332,7 @@ function matches(r) {
 
 function renderList() {
   renderChips();
+  renderKatBant();
   // Ana sayfa ("Tümü", arama yok): yalnızca kategori kutuları; tarifler kutuya dokununca açılır.
   if (state.filter.category === 'Tümü' && !state.filter.q && !$('kutular').hidden) {
     $('cards').innerHTML = '';
@@ -309,7 +349,7 @@ function renderList() {
   $('cards').innerHTML = list.map((r) => {
     const k = r.category || '';
     const baslik = gruplu && k !== onceki
-      ? `<li class="grup-baslik${katSinif(k)}"><h2>${esc(k || 'Diğer')}</h2><span>${adet[k]}</span></li>` : '';
+      ? `<li class="grup-baslik${katSinif(k)}"><h2>${esc(k || 'Diğer')}</h2><span>${adet[k]} tarif</span></li>` : '';
     onceki = k;
     return baslik + kart(r, gruplu);
   }).join('');
@@ -325,18 +365,18 @@ function renderList() {
     : `<strong>Henüz tarif yok</strong>“Tarif ekle” ile bir Instagram bağlantısı yapıştır; Claude videoyu izleyip tarifi çıkarsın.`;
 }
 
+const KALP_KUCUK = '<svg class="card-fav" viewBox="0 0 24 24" aria-label="favori"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>';
 function kart(r, gruplu = false) {
   return `
     <li><button class="card${r.kapak ? ' has-img' : ''}${katSinif(r.category)}" data-id="${esc(r.id)}">
       ${r.kapak ? `<img class="card-img" src="${esc(fileUrl(r, 'kapak', '400x400f'))}"
         srcset="${esc(fileUrl(r, 'kapak', '400x400f'))} 400w, ${esc(fileUrl(r, 'kapak', '800x600'))} 800w"
-        sizes="(min-width: 760px) 440px, 76px" alt="" loading="lazy">` : ''}
+        sizes="(min-width: 760px) 440px, 64px" alt="" loading="lazy">` : ''}
       <div class="card-body">
-      ${r.category && !gruplu ? `<div class="card-cat">${esc(r.category)}${r.favorite ? ' <span class="card-fav" aria-label="favori">♥</span>' : ''}</div>`
-                   : (r.favorite ? '<div class="card-cat card-fav">♥</div>' : '')}
-      <div class="card-title">${esc(r.title)}</div>
-      ${(r.ingredients || []).length ? `<div class="card-sub">${esc(r.ingredients.join(' · '))}</div>` : ''}
+      <div class="card-title">${esc(r.title)}${r.favorite ? KALP_KUCUK : ''}</div>
+      ${(r.ingredients || []).length ? `<div class="card-sub">${esc(r.ingredients.join(', '))}</div>` : ''}
       </div>
+      <svg class="card-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button></li>`;
 }
 
@@ -396,7 +436,7 @@ function renderDetail(r) {
   $('detail').innerHTML = `
     ${media}
     <div class="detail-body">
-    ${r.category ? `<div class="card-cat">${esc(r.category)}</div>` : ''}
+    ${r.category ? `<div class="kat-etiket${katSinif(r.category)}">${esc(r.category)}</div>` : ''}
     <h1>${esc(r.title)}</h1>
     ${meta.length ? `<div class="meta">${meta.map(([k, v]) => `<span>${k === 'Porsiyon' ? `<span class="sr-only">${k}: </span>` : `<span class="muted">${k} </span>`}${esc(v)}</span>`).join('')}</div>` : ''}
     ${(r.ingredients || []).length ? `
@@ -411,7 +451,7 @@ function renderDetail(r) {
     ${r.notlar ? `<h2>Notlar</h2><p class="note">${esc(r.notlar)}</p>` : ''}
     ${safeUrl(r.url) ? `<a class="source-link" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">Kaynağı aç ↗</a>` : ''}
     ${r.yazar ? `<div class="source-meta">@${esc(r.yazar.replace(/^@/, ''))}</div>` : ''}
-    ${'wakeLock' in navigator ? `<label class="wake"><input type="checkbox" id="wake-toggle"> Pişirirken ekran kapanmasın</label>` : ''}
+    ${('wakeLock' in navigator || YEREL) ? `<label class="wake"><span>Pişirirken ekran kapanmasın</span><input type="checkbox" role="switch" id="wake-toggle"></label>` : ''}
     </div>
   `;
   $('detail').classList.toggle('has-media', !!media);
@@ -435,6 +475,7 @@ $('btn-fav').addEventListener('click', async () => {
   if (!r) return;
   const next = !r.favorite;
   setFavButton(next);
+  yerel({ tur: 'titresim', stil: 'hafif' });
   try {
     const rec = await api(`/api/collections/${COLLECTION}/records/${r.id}`, { method: 'PATCH', body: { favorite: next } });
     state.current = rec;
@@ -448,9 +489,11 @@ $('btn-fav').addEventListener('click', async () => {
 $('btn-edit').addEventListener('click', () => openEdit(state.current));
 
 async function holdWake() {
+  yerel({ tur: 'ekran', acik: true });
   try { state.wakeLock = await navigator.wakeLock.request('screen'); } catch { /* desteklenmiyor */ }
 }
 function releaseWake() {
+  yerel({ tur: 'ekran', acik: false });
   state.wakeLock?.release().catch(() => {});
   state.wakeLock = null;
 }
@@ -540,6 +583,7 @@ $('edit-form').addEventListener('submit', async (e) => {
     upsertLocal(rec);
     state.current = rec;
     toast('Tarif kaydedildi.');
+    yerel({ tur: 'titresim', stil: 'basari' });
     renderList();
     if (state.editing) {
       history.back();                       // düzenleme ayrıntıdan açıldı: oraya dön
@@ -567,6 +611,7 @@ $('btn-delete').addEventListener('click', async () => {
     store.set('recipes_cache', state.recipes);
     state.current = null;
     toast('Tarif silindi.');
+    yerel({ tur: 'titresim', stil: 'uyari' });
     history.go(-2);                         // düzenle → ayrıntı → liste
   } catch (err) {
     showError('edit-error', err.status === 0 ? 'Sunucuya ulaşılamadı, tarif silinmedi.' : 'Silinemedi: ' + err.message);
@@ -613,6 +658,8 @@ const ACTIVE = (j) => j.durum === 'bekliyor' || j.durum === 'isleniyor';
 const seen = new Set(store.get('jobs_seen', []));
 
 function renderJobs() {
+  // İstek bildirimleri yalnızca ana sayfada; kategori ve arama sonuçlarında tarifleri aşağı itmesin.
+  $('jobs').hidden = !(state.filter.category === 'Tümü' && !state.filter.q);
   const jobs = (state.jobs || []).filter((j) => ACTIVE(j) || (j.durum === 'hata' && !seen.has(j.id)));
   $('jobs').innerHTML = jobs.map((j) => {
     const etiket = j.url ? j.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48) : 'Yapıştırılan metin';
@@ -676,7 +723,7 @@ async function pollJobs() {
 
 $('side-settings').addEventListener('click', () => $('btn-settings').click());
 $('btn-settings').addEventListener('click', () => {
-  $('s-account').textContent = `${state.auth?.email || ''} · ${apiBase()}`;
+  $('s-account').textContent = state.auth?.email || '';
   $('import-status').textContent = '';
   go('settings');
 });
