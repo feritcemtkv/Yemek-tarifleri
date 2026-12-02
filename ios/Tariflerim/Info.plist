@@ -7,5 +7,11 @@
 	<array>
 		<string>surface.tail719fe2.ts.net</string>
 	</array>
+	<!-- Açılış ekranı uygulamanın zemin renginde; beyaz → renkli geçiş olmasın. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Arkaplan</string>
+	</dict>
 </dict>
 </plist>

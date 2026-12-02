@@ -12,6 +12,9 @@ final class ShareViewController: UIViewController {
         model.kapat = { [weak self] in
             self?.extensionContext?.completeRequest(returningItems: nil)
         }
+        model.vazgec = { [weak self] in
+            self?.extensionContext?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
+        }
         let ekran = UIHostingController(rootView: PaylasEkrani(model: model))
         addChild(ekran)
         ekran.view.frame = view.bounds
@@ -25,24 +28,30 @@ final class ShareViewController: UIViewController {
 
 @MainActor
 final class PaylasModel: ObservableObject {
-    enum Durum: Equatable { case hazirlaniyor, girisGerekli, hazir, gonderiliyor, gonderildi, hata(String) }
+    enum Durum: Equatable { case hazirlaniyor, girisGerekli, girisHatali, hazir, gonderiliyor, gonderildi, hata(String) }
 
     @Published var durum: Durum = .hazirlaniyor
     @Published var baglanti: String = ""
     @Published var eposta: String = Anahtarlik.oku("eposta") ?? ""
     @Published var sifre: String = ""
     var kapat: () -> Void = {}
+    var vazgec: () -> Void = {}
+    /// Kayıtlı şifre var mı (her çizimde anahtarlığı okumamak için önbellek).
+    @Published var kayitliGiris = Anahtarlik.oku("eposta") != nil && Anahtarlik.oku("sifre") != nil
+    /// Giriş formu ekranda mı: öyleyse her zaman kullanıcının yazdıkları kullanılır.
+    var formGorunur: Bool { durum == .girisGerekli || durum == .girisHatali }
 
     func baglantiyiBul(_ ogeler: [NSExtensionItem]) async {
         var bulunan: String?
         for oge in ogeler {
             for ek in oge.attachments ?? [] {
                 if ek.hasItemConformingToTypeIdentifier(UTType.url.identifier),
-                   let url = try? await ek.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL {
-                    bulunan = url.absoluteString
-                } else if ek.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
-                          let metin = try? await ek.loadItem(forTypeIdentifier: UTType.plainText.identifier) as? String {
-                    bulunan = Self.ilkBaglanti(metin) ?? bulunan
+                   let oge = try? await ek.loadItem(forTypeIdentifier: UTType.url.identifier) {
+                    bulunan = Self.webBaglantisi(oge)
+                }
+                if bulunan == nil, ek.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+                   let oge = try? await ek.loadItem(forTypeIdentifier: UTType.plainText.identifier) {
+                    bulunan = Self.webBaglantisi(oge)
                 }
                 if bulunan != nil { break }
             }
@@ -50,11 +59,27 @@ final class PaylasModel: ObservableObject {
             if bulunan != nil { break }
         }
         guard let bulunan else {
-            durum = .hata("Paylaşılan içerikte bir bağlantı bulunamadı.")
+            durum = .hata("Paylaşılan içerikte bir web bağlantısı bulunamadı.")
             return
         }
         baglanti = bulunan
-        durum = (Anahtarlik.oku("eposta") != nil && Anahtarlik.oku("sifre") != nil) ? .hazir : .girisGerekli
+        durum = kayitliGiris ? .hazir : .girisGerekli
+    }
+
+    /// URL, metin ya da veri olarak gelen içerikten http(s) bağlantısını çıkarır; izleme
+    /// parametrelerini (igsh, utm_…) atar ki aynı gönderi iki kez eklenmesin.
+    static func webBaglantisi(_ oge: NSSecureCoding) -> String? {
+        var aday: URL?
+        if let url = oge as? URL { aday = url }
+        else if let metin = oge as? String { aday = ilkBaglanti(metin).flatMap(URL.init(string:)) }
+        else if let veri = oge as? Data, let metin = String(data: veri, encoding: .utf8) {
+            aday = URL(string: metin.trimmingCharacters(in: .whitespacesAndNewlines)) ?? ilkBaglanti(metin).flatMap(URL.init(string:))
+        }
+        guard let url = aday, let sema = url.scheme?.lowercased(), sema == "http" || sema == "https",
+              var parca = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        parca.queryItems = parca.queryItems?.filter { !($0.name == "igsh" || $0.name.hasPrefix("utm_")) }
+        if parca.queryItems?.isEmpty == true { parca.queryItems = nil }
+        return parca.url?.absoluteString
     }
 
     static func ilkBaglanti(_ metin: String) -> String? {
@@ -64,23 +89,25 @@ final class PaylasModel: ObservableObject {
     }
 
     func gonder() async {
-        let kayitliEposta = Anahtarlik.oku("eposta"), kayitliSifre = Anahtarlik.oku("sifre")
-        let e = durum == .girisGerekli ? eposta.trimmingCharacters(in: .whitespaces) : (kayitliEposta ?? "")
-        let s = durum == .girisGerekli ? sifre : (kayitliSifre ?? "")
+        let formdan = formGorunur || !kayitliGiris
+        let e = formdan ? eposta.trimmingCharacters(in: .whitespaces) : (Anahtarlik.oku("eposta") ?? "")
+        let s = formdan ? sifre : (Anahtarlik.oku("sifre") ?? "")
         guard !e.isEmpty, !s.isEmpty else { durum = .girisGerekli; return }
-        let oncekiDurum = durum
         durum = .gonderiliyor
         do {
             let belirtec = try await Sunucu.giris(eposta: e, sifre: s)
             Anahtarlik.yaz("eposta", e)
             Anahtarlik.yaz("sifre", s)
+            kayitliGiris = true
             try await Sunucu.istekEkle(url: baglanti, belirtec: belirtec)
             durum = .gonderildi
             try? await Task.sleep(for: .seconds(1.4))
             kapat()
         } catch Sunucu.Hata.girisReddedildi {
             Anahtarlik.sil("sifre")
-            durum = oncekiDurum == .girisGerekli ? .hata("E-posta veya şifre yanlış.") : .girisGerekli
+            kayitliGiris = false
+            sifre = ""
+            durum = .girisHatali
         } catch {
             durum = .hata((error as? LocalizedError)?.errorDescription ?? "Sunucuya ulaşılamadı. Biraz sonra tekrar dene.")
         }
@@ -107,7 +134,7 @@ struct PaylasEkrani: View {
                     Text("Surface videoyu indirir. Açıklamada tarif varsa Türkçeye çevrilir, yoksa Claude videoyu izleyip tarifi çıkarır. Birkaç dakika içinde Tariflerim'de görünür.")
                 }
 
-                if model.durum == .girisGerekli || isGirisHatasi {
+                if model.formGorunur {
                     Section("Tariflerim hesabı") {
                         TextField("E-posta", text: $model.eposta)
                             .textContentType(.username)
@@ -122,6 +149,10 @@ struct PaylasEkrani: View {
                     }
                 }
 
+                if model.durum == .girisHatali {
+                    Section { Label("E-posta veya şifre yanlış.", systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                }
+
                 if case .hata(let mesaj) = model.durum {
                     Section { Label(mesaj, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
                 }
@@ -134,7 +165,7 @@ struct PaylasEkrani: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Vazgeç") { model.kapat() }
+                    Button("Vazgeç") { model.vazgec() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if model.durum == .gonderiliyor {
@@ -147,21 +178,16 @@ struct PaylasEkrani: View {
                 }
             }
             .onChange(of: model.durum) { _, yeni in
-                if yeni == .girisGerekli { odak = model.eposta.isEmpty ? .eposta : .sifre }
+                if yeni == .girisGerekli || yeni == .girisHatali { odak = model.eposta.isEmpty ? .eposta : .sifre }
             }
         }
-    }
-
-    private var isGirisHatasi: Bool {
-        if case .hata(let m) = model.durum { return m.contains("şifre") }
-        return false
     }
 
     private var gonderilebilir: Bool {
         switch model.durum {
         case .hazir: return !model.baglanti.isEmpty
-        case .girisGerekli: return !model.baglanti.isEmpty && !model.eposta.isEmpty && !model.sifre.isEmpty
-        case .hata: return !model.baglanti.isEmpty && (Anahtarlik.oku("sifre") != nil || !model.sifre.isEmpty)
+        case .girisGerekli, .girisHatali: return !model.baglanti.isEmpty && !model.eposta.isEmpty && !model.sifre.isEmpty
+        case .hata: return !model.baglanti.isEmpty && model.kayitliGiris
         default: return false
         }
     }
@@ -229,8 +255,9 @@ enum Anahtarlik {
         sil(ad)
         let oge: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: servis,
                                   kSecAttrAccount as String: ad, kSecValueData as String: Data(deger.utf8),
-                                  kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]
-        SecItemAdd(oge as CFDictionary, nil)
+                                  kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        let sonuc = SecItemAdd(oge as CFDictionary, nil)
+        if sonuc != errSecSuccess { NSLog("Tariflerim: anahtarlığa yazılamadı (%d)", sonuc) }
     }
 
     static func sil(_ ad: String) {

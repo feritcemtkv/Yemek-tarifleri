@@ -28,7 +28,7 @@ def ffmpeg():
 
 
 def video_suresi(video: Path) -> float:
-    r = subprocess.run([ffmpeg(), "-i", str(video)], capture_output=True, text=True)
+    r = subprocess.run([ffmpeg(), "-i", str(video)], capture_output=True, text=True, timeout=60)
     import re
     m = re.search(r"Duration: (\d+):(\d+):(\d+\.\d+)", r.stderr)
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0.0
@@ -37,7 +37,7 @@ def video_suresi(video: Path) -> float:
 def kare_al(video: Path, saniye: float, hedef: Path, genislik: int | None = None) -> bool:
     vf = ["-vf", f"scale='min({genislik},iw)':-2"] if genislik else []
     subprocess.run([ffmpeg(), "-v", "error", "-y", "-ss", f"{saniye:.2f}", "-i", str(video),
-                    "-frames:v", "1", *vf, "-q:v", "2", str(hedef)], capture_output=True)
+                    "-frames:v", "1", *vf, "-q:v", "2", str(hedef)], capture_output=True, timeout=60)
     return hedef.exists() and hedef.stat().st_size > 0
 
 
@@ -93,7 +93,7 @@ Seçtiğin numarayı ve kısa nedenini istenen JSON yapısında ver."""
 def claude_sec(klasor: Path, baslik: str, mevcut_var: bool, claude: str, sure: int = 300) -> tuple[int, str]:
     mevcut = " 0 numaralı kare şu anki kapak; diğerleri videodan alınmış kareler." if mevcut_var else ""
     komut = [claude, "-p", ISTEM.format(baslik=baslik.replace('"', "'"), mevcut=mevcut),
-             "--tools", "Read", "--allowedTools", "Read", "--strict-mcp-config", "--no-session-persistence",
+             "--tools", "Read", "--allowedTools", "Read(./**)", "--strict-mcp-config", "--no-session-persistence",
              "--output-format", "json", "--json-schema", json.dumps(SEMA)]
     r = subprocess.run(komut, cwd=klasor, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=sure)
     cevap = json.loads(r.stdout)

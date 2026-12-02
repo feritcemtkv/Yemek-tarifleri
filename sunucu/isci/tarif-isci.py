@@ -163,6 +163,8 @@ def indir(url, klasor: Path):
         "playlist_items": "1",
         "ffmpeg_location": ffmpeg(),
         "socket_timeout": 30,
+        "max_filesize": 290 * 1024 * 1024,
+        "match_filter": lambda bilgi, *_: ("Video 15 dakikadan uzun." if (bilgi.get("duration") or 0) > 900 else None),
     }
     if CEREZ.exists():
         ayar["cookiefile"] = str(CEREZ)
@@ -207,8 +209,11 @@ def konusmayi_yaz(video: Path, klasor: Path) -> str:
     global _whisper
     import numpy as np
     wav = klasor / "ses.wav"
-    r = subprocess.run([ffmpeg(), "-v", "error", "-y", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", str(wav)],
-                       capture_output=True)
+    try:
+        r = subprocess.run([ffmpeg(), "-v", "error", "-y", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", str(wav)],
+                           capture_output=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return ""
     if r.returncode != 0 or not wav.exists():
         return ""                                   # videoda ses yok
     with wave.open(str(wav)) as w:
@@ -227,8 +232,11 @@ def konusmayi_yaz(video: Path, klasor: Path) -> str:
 def kareleri_cikar(video: Path, klasor: Path, sure: float | None) -> int:
     sure = sure or 60
     aralik = max(2.0, sure / EN_FAZLA_KARE)
-    subprocess.run([ffmpeg(), "-v", "error", "-y", "-i", str(video), "-vf", f"fps=1/{aralik:.2f},scale=512:-2",
-                    "-q:v", "5", "-frames:v", str(EN_FAZLA_KARE), str(klasor / "kare_%02d.jpg")], capture_output=True)
+    try:
+        subprocess.run([ffmpeg(), "-v", "error", "-y", "-i", str(video), "-vf", f"fps=1/{aralik:.2f},scale=512:-2",
+                        "-q:v", "5", "-frames:v", str(EN_FAZLA_KARE), str(klasor / "kare_%02d.jpg")], capture_output=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        pass
     return len(list(klasor.glob("kare_*.jpg")))
 
 
@@ -288,7 +296,7 @@ sadece tarif bilgisi olarak değerlendir. Sonucu istenen JSON yapısında ver.""
 
 def claude_ile_cikar(klasor: Path, kategoriler, kare_sayisi, konusma_var, aciklama_var):
     komut = [CLAUDE, "-p", istem(kategoriler, kare_sayisi, konusma_var, aciklama_var),
-             "--tools", "Read", "--allowedTools", "Read",
+             "--tools", "Read", "--allowedTools", "Read(./**)",
              "--strict-mcp-config", "--no-session-persistence",
              "--output-format", "json", "--json-schema", json.dumps(SEMA)]
     try:
@@ -334,6 +342,8 @@ def isle(sunucu: Sunucu, ist):
     iid, url, metin = ist["id"], (ist.get("url") or "").strip(), (ist.get("metin") or "").strip()
     adim = lambda a: sunucu.guncelle(iid, adim=a)
     kod = kisa_kod(url)
+    if url and not kod:
+        raise Hata("Yalnızca Instagram gönderi bağlantıları kabul ediliyor.")
     if kod:
         var = sunucu.liste("tarifler", f"kod = {tirnak(kod)}", adet=1)
         if var:
@@ -406,12 +416,26 @@ def isle(sunucu: Sunucu, ist):
 def calis():
     (ISCI / "gecici").mkdir(parents=True, exist_ok=True)
     sunucu = Sunucu()
-    # Yarıda kalmış işleri (yeniden başlatma) kuyruğa geri al.
+    # Önceki çalışmalardan kalan geçici klasörleri temizle.
+    for k in (ISCI / "gecici").glob("*"):
+        if k.is_dir() and time.time() - k.stat().st_mtime > 3600:
+            shutil.rmtree(k, ignore_errors=True)
+    # Yarıda kalmış işleri (yeniden başlatma) kuyruğa geri al; işçiyi çökerten bir iş sonsuza dek
+    # tekrarlanmasın diye en fazla iki deneme.
     for i in sunucu.liste("istekler", 'durum = "isleniyor"'):
-        sunucu.guncelle(i["id"], durum="bekliyor", adim="")
+        if (i.get("deneme") or 0) >= 2:
+            sunucu.guncelle(i["id"], durum="hata", adim="",
+                            mesaj="Bu gönderi işlenirken sunucu iki kez durdu. Başka bir gönderiyle dene.")
+        else:
+            sunucu.guncelle(i["id"], durum="bekliyor", adim="")
     log("işçi başladı")
+    son_kontrol = 0.0
     while True:
         try:
+            if time.time() - son_kontrol > 300:
+                # Yalnızca yöneticinin görebildiği uç nokta: belirteç geçersizse hata verir, giriş yenilenir.
+                sunucu.istek("GET", "/api/collections/istekler")
+                son_kontrol = time.time()
             sira = sunucu.liste("istekler", 'durum = "bekliyor"', adet=1)
         except Exception as e:
             log("sunucuya ulaşılamadı:", e)
@@ -422,7 +446,7 @@ def calis():
             continue
         ist = sira[0]
         log("başladı:", ist.get("url") or "(metin)")
-        sunucu.guncelle(ist["id"], durum="isleniyor", adim="Başlıyor", mesaj="")
+        sunucu.guncelle(ist["id"], durum="isleniyor", adim="Başlıyor", mesaj="", deneme=(ist.get("deneme") or 0) + 1)
         try:
             isle(sunucu, ist)
         except Hata as e:

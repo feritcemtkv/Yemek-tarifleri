@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 /// Tarif sunucusunun adresi. Uygulama bu siteyi açar; paylaş menüsü de istekleri buraya gönderir.
 enum Ayarlar {
@@ -7,6 +8,11 @@ enum Ayarlar {
 
 @main
 struct TariflerimApp: App {
+    init() {
+        // Telefon sessizdeyken de tarif videolarının sesi çıksın.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+    }
+
     var body: some Scene {
         WindowGroup {
             AnaEkran()
@@ -16,6 +22,7 @@ struct TariflerimApp: App {
 
 struct AnaEkran: View {
     @StateObject private var durum = WebDurumu()
+    @Environment(\.scenePhase) private var sahne
 
     var body: some View {
         ZStack {
@@ -32,8 +39,12 @@ struct AnaEkran: View {
                 BaglantiHatasi(mesaj: hata) { durum.yenidenDene() }
             }
         }
-        .background(Color(red: 0.890, green: 0.965, blue: 0.953).ignoresSafeArea())   // açık turkuaz (#e3f6f3)
+        .background(Color("Arkaplan").ignoresSafeArea())
         .preferredColorScheme(.light)
+        .onChange(of: sahne) { _, yeni in
+            // Uygulamaya dönünce hata ekranındaysak yeniden dene.
+            if yeni == .active, durum.hata != nil { durum.yenidenDene() }
+        }
     }
 }
 
