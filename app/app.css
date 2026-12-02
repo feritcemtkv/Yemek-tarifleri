@@ -203,8 +203,20 @@ label { display: block; font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
 .card-body { min-width: 0; flex: 1; }
 .card-title { font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .card-sub { font-size: 15px; color: var(--soluk); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-fav { width: 14px; height: 14px; fill: #d6455d; vertical-align: -1px; margin-left: 6px; }
-.card-yapildi { width: 15px; height: 15px; fill: none; stroke: var(--vurgu); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; margin-left: 6px; }
+/* Listede tarifi açmadan işaretlemek için ✓ (yaptım) ve ♥ (beğendim) */
+.cards > li.kart-satir { display: flex; align-items: center; }
+.kart-satir .card { flex: 1; min-width: 0; }
+.card-isaret { display: flex; flex: none; gap: 2px; padding-right: 8px; }
+.isaret-btn {
+  width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: #b6c1bf;
+  display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.isaret-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.isaret-btn:active { background: var(--yuzey-2); }
+.isaret-tik.on { color: #fff; background: radial-gradient(circle, var(--vurgu) 14px, transparent 14.5px); }
+.isaret-tik.on svg { stroke-width: 2.8; width: 18px; height: 18px; }
+.isaret-kalp.on { color: #d6455d; }
+.isaret-kalp.on svg { fill: currentColor; }
 #btn-fav.on { color: #d6455d; }
 #btn-yaptim.on { background: radial-gradient(circle, var(--vurgu) 16px, transparent 16.5px); color: #fff; }
 #btn-yaptim.on svg { fill: none; stroke-width: 2.6; }
@@ -382,7 +394,11 @@ dialog p { margin: 0 0 16px; }
   .card.has-img .card-img { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 0; }
   .card-body { padding: 12px 14px 14px; }
   .card-sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .card-ok { display: none; }
+  .cards > li.kart-satir { position: relative; align-items: stretch; }
+  .card-isaret { position: absolute; top: 8px; right: 8px; padding: 0; gap: 6px; }
+  .card:not(.has-img) .card-body { padding-right: 104px; }
+  .isaret-btn { background: rgb(255 255 255 / 0.92); box-shadow: 0 1px 4px rgb(23 40 42 / 0.18); color: #8d9a98; }
+  .isaret-tik.on { background: var(--vurgu); }
   .grup-baslik { grid-column: 1 / -1; padding: 16px 2px 0; }
   .cards > li.grup-baslik:first-child { padding-top: 0; }
 

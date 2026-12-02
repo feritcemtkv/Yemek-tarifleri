@@ -364,7 +364,7 @@ function renderList() {
     const baslik = gruplu && k !== onceki
       ? `<li class="grup-baslik${katSinif(k)}"><h2>${esc(k || 'Diğer')}</h2><span>${adet[k]} tarif</span></li>` : '';
     onceki = k;
-    return baslik + kart(r, gruplu);
+    return baslik + kart(r);
   }).join('');
 
   renderJobs();
@@ -378,20 +378,24 @@ function renderList() {
     : `<strong>Henüz tarif yok</strong>“Tarif ekle” ile bir Instagram bağlantısı yapıştır; Claude videoyu izleyip tarifi çıkarsın.`;
 }
 
-const TIK_KUCUK = '<svg class="card-yapildi" viewBox="0 0 24 24" aria-label="yapıldı"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const KALP_KUCUK = '<svg class="card-fav" viewBox="0 0 24 24" aria-label="favori"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>';
-function kart(r, gruplu = false) {
+const TIK_YOL = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+const KALP_YOL = '<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/>';
+function isaretDugmeleri(r) {
+  return `<div class="card-isaret">
+      <button class="isaret-btn isaret-tik${r.yapildi ? ' on' : ''}" data-isaret="yapildi" data-rid="${esc(r.id)}"
+        aria-pressed="${!!r.yapildi}" aria-label="Yaptım" title="Yaptım"><svg viewBox="0 0 24 24" aria-hidden="true">${TIK_YOL}</svg></button>
+      <button class="isaret-btn isaret-kalp${r.favorite ? ' on' : ''}" data-isaret="favorite" data-rid="${esc(r.id)}"
+        aria-pressed="${!!r.favorite}" aria-label="Beğendim" title="Beğendim"><svg viewBox="0 0 24 24" aria-hidden="true">${KALP_YOL}</svg></button>
+    </div>`;
+}
+function kart(r) {
   return `
-    <li><button class="card${r.kapak ? ' has-img' : ''}${katSinif(r.category)}" data-id="${esc(r.id)}">
+    <li class="kart-satir"><button class="card${r.kapak ? ' has-img' : ''}${katSinif(r.category)}" data-id="${esc(r.id)}">
       ${r.kapak ? `<img class="card-img" src="${esc(fileUrl(r, 'kapak', '400x400f'))}"
         srcset="${esc(fileUrl(r, 'kapak', '400x400f'))} 400w, ${esc(fileUrl(r, 'kapak', '800x600'))} 800w"
         sizes="(min-width: 760px) 440px, 64px" alt="" loading="lazy">` : ''}
-      <div class="card-body">
-      <div class="card-title">${esc(r.title)}${r.yapildi ? TIK_KUCUK : ''}${r.favorite ? KALP_KUCUK : ''}</div>
-      ${(r.ingredients || []).length ? `<div class="card-sub">${esc(r.ingredients.join(', '))}</div>` : ''}
-      </div>
-      <svg class="card-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-    </button></li>`;
+      <div class="card-body"><div class="card-title">${esc(r.title)}</div></div>
+    </button>${isaretDugmeleri(r)}</li>`;
 }
 
 $('empty').addEventListener('click', (e) => {
@@ -400,6 +404,8 @@ $('empty').addEventListener('click', (e) => {
 });
 
 $('cards').addEventListener('click', (e) => {
+  const isaret = e.target.closest('[data-isaret]');
+  if (isaret) { listedenIsaretle(isaret); return; }
   const b = e.target.closest('[data-id]');
   if (b) openDetail(b.dataset.id);
 });
@@ -491,17 +497,26 @@ function setYaptimButton(on) {
   $('btn-yaptim').setAttribute('aria-pressed', String(!!on));
 }
 
+// Listedeki ✓ / ♥ düğmesi: tarifi açmadan işaretler.
+function listedenIsaretle(btn) {
+  const r = state.recipes.find((x) => x.id === btn.dataset.rid);
+  if (!r) return;
+  const goster = (on) => { btn.classList.toggle('on', !!on); btn.setAttribute('aria-pressed', String(!!on)); };
+  alanDegistir(btn.dataset.isaret, goster, 'Bağlantı yok, işaret kaydedilemedi.', r);
+}
+
 // Tarifteki bir açık/kapalı alanı (favori, yapıldı) değiştirip sunucuya kaydeder.
-async function alanDegistir(alan, goster, hataMetni) {
-  const r = state.current;
+async function alanDegistir(alan, goster, hataMetni, kayit) {
+  const r = kayit || state.current;
   if (!r) return;
   const next = !r[alan];
   goster(next);
   yerel({ tur: 'titresim', stil: 'hafif' });
   try {
     const rec = await api(`/api/collections/${COLLECTION}/records/${r.id}`, { method: 'PATCH', body: { [alan]: next } });
-    state.current = rec;
+    if (!kayit) state.current = rec;
     upsertLocal(rec);
+    if (alan === 'favorite') renderChips();   // kenar çubuğu ve kutulardaki Favoriler sayısı
   } catch (e) {
     goster(r[alan]);
     toast(e.status === 0 ? hataMetni : e.message);
