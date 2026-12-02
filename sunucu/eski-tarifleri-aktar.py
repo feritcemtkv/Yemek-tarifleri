@@ -27,7 +27,7 @@ ATLA = {'Mobil'}  # liste sayfaları, tarif değil
 
 def yonetici_belirteci():
     """Yerel yönetici hesabının şifresini rastgele yeniler ve belirteç alır."""
-    sifre = secrets.token_urlsafe(24)
+    sifre = secrets.token_hex(24)
     subprocess.run([PB, 'superuser', 'upsert', 'aktar@yerel.test', sifre, f'--dir={VERI}'],
                    check=True, capture_output=True)
     return istek('/api/collections/_superusers/auth-with-password',

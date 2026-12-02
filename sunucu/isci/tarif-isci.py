@@ -70,7 +70,7 @@ class Sunucu:
         self.alindi = 0.0
 
     def giris(self):
-        sifre = secrets.token_urlsafe(24)
+        sifre = secrets.token_hex(24)
         subprocess.run([str(PB), "superuser", "upsert", HESAP, sifre, f"--dir={VERI}"],
                        check=True, capture_output=True)
         self.token = self._istek("POST", "/api/collections/_superusers/auth-with-password",
