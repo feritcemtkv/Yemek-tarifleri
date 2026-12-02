@@ -148,12 +148,11 @@ label { display: block; font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
   background: color-mix(in srgb, var(--kat, var(--vurgu)) 14%, var(--yuzey));
   color: var(--kat, var(--vurgu));
 }
-.kutu-ikon { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.kutu-ikon { width: 40px; height: 40px; fill: currentColor; }
 .kutu-yazi { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .kutu-ad { font: 650 19px/1.1 var(--baslik); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .kutu-say { font-size: 14px; color: var(--soluk); font-variant-numeric: tabular-nums; }
 .kutu-favori { --kat: var(--vurgu); }
-.kutu-favori .kutu-ikon { fill: currentColor; }
 
 /* İlk kategori (Et Yemeği) geniş: ikon solda, yazı sağda */
 .kutu.kutu-genis { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 18px; min-height: 0; padding: 18px; }
@@ -375,14 +374,14 @@ dialog p { margin: 0 0 16px; }
   .kutu { min-height: 168px; padding: 18px; }
   .kutu.kutu-genis { grid-column: span 2; grid-row: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 24px; }
   .kutu-genis .kutu-daire { width: 120px; height: 120px; border-radius: 30px; }
-  .kutu-genis .kutu-ikon { width: 78px; height: 78px; stroke-width: 1.5; }
+  .kutu-genis .kutu-ikon { width: 78px; height: 78px; }
   .kutu-genis .kutu-ad { font-size: 40px; }
   .kutu-ad { font-size: 20px; }
   .kutu:hover { box-shadow: inset 0 0 0 1px var(--cizgi), 0 8px 20px rgb(23 40 42 / 0.08); }
 
   .kat-bant { padding: 24px; gap: 22px; }
   .kat-bant .kutu-daire { width: 112px; height: 112px; border-radius: 28px; }
-  .kat-bant .kutu-ikon { width: 72px; height: 72px; stroke-width: 1.5; }
+  .kat-bant .kutu-ikon { width: 72px; height: 72px; }
   .kat-bant h1 { font-size: 44px; }
 
   /* Fotoğraflı kart ızgarası */
@@ -403,7 +402,7 @@ dialog p { margin: 0 0 16px; }
   .cards > li.kart-satir { position: relative; align-items: stretch; }
   .kart-satir .card-img, .card.has-img .card-img { width: 100%; height: auto; }
   .kart-satir .card { height: auto; }
-  .card-ikon .kutu-ikon { width: 64px; height: 64px; stroke-width: 1.5; }
+  .card-ikon .kutu-ikon { width: 64px; height: 64px; }
   .kart-satir .card-body { min-height: calc(2 * 1.25em + 26px); padding: 12px 14px 14px; flex: none; }
   .card-isaret, .kart-satir .card:not(.has-img) + .card-isaret { left: auto; bottom: auto; top: 8px; right: 8px; padding: 0; gap: 6px; }
   .card:not(.has-img) .card-body { padding-right: 104px; }
