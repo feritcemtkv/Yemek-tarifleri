@@ -148,7 +148,7 @@ label { display: block; font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
   background: color-mix(in srgb, var(--kat, var(--vurgu)) 14%, var(--yuzey));
   color: var(--kat, var(--vurgu));
 }
-.kutu-ikon { width: 40px; height: 40px; fill: currentColor; }
+.kutu-ikon { width: 44px; height: 44px; }
 .kutu-yazi { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .kutu-ad { font: 650 19px/1.1 var(--baslik); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .kutu-say { font-size: 14px; color: var(--soluk); font-variant-numeric: tabular-nums; }
