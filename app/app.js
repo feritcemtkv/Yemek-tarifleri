@@ -252,12 +252,6 @@ function katIkon(c, favori = false) {
   return `<svg class="kutu-ikon" viewBox="0 0 24 24" aria-hidden="true">${yol}</svg>`;
 }
 
-// Kategori sayfasının şeridi için: o kategoriden en son eklenen, kapağı olan tarifin fotoğrafı.
-function kategoriFotosu(liste) {
-  const r = liste.find((x) => x.kapak);
-  return r ? fileUrl(r, 'kapak', '800x600') : '';
-}
-
 // Ana sayfa: her kategori kendi renginde büyük bir ikonla. Yalnızca "Tümü" açıkken ve arama yokken.
 function renderKutular(cats) {
   const kutu = $('kutular');
@@ -323,9 +317,9 @@ function renderKatBant() {
   bant.hidden = anaSayfa;
   if (anaSayfa) return;
   const liste = kat === 'Favoriler' ? state.recipes.filter((r) => r.favorite) : state.recipes.filter((r) => r.category === kat);
-  const foto = kategoriFotosu(liste);
-  bant.className = `kat-bant${katSinif(kat)}${foto ? '' : ' kat-bant-fotosuz'}`;
-  bant.innerHTML = `${foto ? `<img src="${esc(foto)}" alt="">` : ''}
+  const favori = kat === 'Favoriler';
+  bant.className = `kat-bant${favori ? ' kutu-favori' : katSinif(kat)}`;
+  bant.innerHTML = `<span class="kutu-daire">${katIkon(kat, favori)}</span>
     <div class="kat-bant-yazi"><h1>${esc(kat)}</h1><span>${liste.length} tarif</span></div>`;
 }
 $('chips').addEventListener('click', kategoriSec);

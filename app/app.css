@@ -169,19 +169,18 @@ label { display: block; font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
    Kategori sayfası: fotoğraflı şerit + liste
    ===================================================================== */
 .kat-bant {
-  position: relative; overflow: hidden; isolation: isolate; height: 150px;
-  margin: 0 var(--kenar-sag) 14px var(--kenar); border-radius: var(--r-buyuk);
-  background: var(--vurgu); color: #fff; border-bottom: 4px solid var(--kat, var(--vurgu));
+  display: flex; align-items: center; gap: 16px;
+  margin: 0 var(--kenar-sag) 14px var(--kenar); padding: 18px;
+  border-radius: var(--r-buyuk); color: var(--murekkep);
+  background: color-mix(in srgb, var(--kat, var(--vurgu)) 9%, var(--yuzey));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kat, var(--vurgu)) 22%, transparent);
 }
-.kat-bant img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-.kat-bant::after {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(to top, rgb(20 14 10 / 0.78), rgb(20 14 10 / 0.05) 70%);
-}
-.kat-bant-fotosuz::after { display: none; }
-.kat-bant-yazi { position: absolute; left: 16px; right: 16px; bottom: 12px; }
-.kat-bant h1 { margin: 0; font: 700 34px/1.05 var(--baslik); letter-spacing: -0.035em; }
-.kat-bant span { font-size: 15px; color: rgb(255 255 255 / 0.88); }
+.kat-bant .kutu-daire { width: 84px; height: 84px; border-radius: 22px; flex: none;
+  background: color-mix(in srgb, var(--kat, var(--vurgu)) 18%, var(--yuzey)); }
+.kat-bant .kutu-ikon { width: 54px; height: 54px; }
+.kat-bant-yazi { min-width: 0; }
+.kat-bant h1 { margin: 0; font: 700 32px/1.05 var(--baslik); letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.kat-bant span:not(.kutu-daire) { font-size: 15px; color: var(--soluk); }
 
 /* iPhone: iOS tarzı tek parça liste */
 .cards {
@@ -356,7 +355,9 @@ dialog p { margin: 0 0 16px; }
   .kutu-ad { font-size: 20px; }
   .kutu:hover { box-shadow: inset 0 0 0 1px var(--cizgi), 0 8px 20px rgb(23 40 42 / 0.08); }
 
-  .kat-bant { height: 200px; }
+  .kat-bant { padding: 24px; gap: 22px; }
+  .kat-bant .kutu-daire { width: 112px; height: 112px; border-radius: 28px; }
+  .kat-bant .kutu-ikon { width: 72px; height: 72px; stroke-width: 1.5; }
   .kat-bant h1 { font-size: 44px; }
 
   /* Fotoğraflı kart ızgarası */

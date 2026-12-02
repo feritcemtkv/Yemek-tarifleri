@@ -1,6 +1,6 @@
 /* Uygulama kabuğunu önbelleğe alır; tarif verisi (/api/) hiç önbelleğe alınmaz,
    uygulama son listeyi kendisi saklar. Dosyalar değişince SURUM'u artır. */
-const SURUM = 'tariflerim-v21';
+const SURUM = 'tariflerim-v22';
 const KABUK = ['./', 'index.html', 'app.css', 'app.js', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/bricolage-grotesque-latin-wght-normal.woff2', 'fonts/bricolage-grotesque-latin-ext-wght-normal.woff2'];
