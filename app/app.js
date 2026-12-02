@@ -390,10 +390,11 @@ function isaretDugmeleri(r) {
 }
 function kart(r) {
   return `
-    <li class="kart-satir"><button class="card${r.kapak ? ' has-img' : ''}${katSinif(r.category)}" data-id="${esc(r.id)}">
+    <li class="kart-satir"><button class="card has-img${katSinif(r.category)}" data-id="${esc(r.id)}">
       ${r.kapak ? `<img class="card-img" src="${esc(fileUrl(r, 'kapak', '400x400f'))}"
         srcset="${esc(fileUrl(r, 'kapak', '400x400f'))} 400w, ${esc(fileUrl(r, 'kapak', '800x600'))} 800w"
-        sizes="(min-width: 760px) 440px, 64px" alt="" loading="lazy">` : ''}
+        sizes="(min-width: 760px) 440px, 88px" alt="" loading="lazy">`
+        : `<span class="card-img card-ikon">${katIkon(r.category)}</span>`}
       <div class="card-body"><div class="card-title">${esc(r.title)}</div></div>
     </button>${isaretDugmeleri(r)}</li>`;
 }

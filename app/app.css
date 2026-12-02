@@ -207,9 +207,12 @@ label { display: block; font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
 /* Telefonda düğmeler adın altında: ad tüm genişliği kullanır, fotoğraf küçülmez. */
 .kart-satir .card { align-items: flex-start; }
 .kart-satir .card-img { width: 88px; height: 88px; }
+.kart-satir .card { height: 108px; }   /* her satır aynı boyda */
+/* Fotoğrafı olmayan tarif: kategorisinin ikonu */
+.card-ikon { display: grid; place-items: center; color: var(--kat, var(--vurgu)); background: color-mix(in srgb, var(--kat, var(--vurgu)) 13%, var(--yuzey)); }
 .kart-satir .card-body { min-height: 88px; padding: 2px 0 42px; }
+.kart-satir .card-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
 .card-isaret { position: absolute; left: 108px; bottom: 8px; display: flex; gap: 4px; }
-.kart-satir .card:not(.has-img) + .card-isaret { left: 8px; }
 .isaret-btn {
   width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: #b6c1bf;
   display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -399,7 +402,9 @@ dialog p { margin: 0 0 16px; }
   .card-sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .cards > li.kart-satir { position: relative; align-items: stretch; }
   .kart-satir .card-img, .card.has-img .card-img { width: 100%; height: auto; }
-  .kart-satir .card-body { min-height: 0; padding: 12px 14px 14px; }
+  .kart-satir .card { height: auto; }
+  .card-ikon .kutu-ikon { width: 64px; height: 64px; stroke-width: 1.5; }
+  .kart-satir .card-body { min-height: calc(2 * 1.25em + 26px); padding: 12px 14px 14px; flex: none; }
   .card-isaret, .kart-satir .card:not(.has-img) + .card-isaret { left: auto; bottom: auto; top: 8px; right: 8px; padding: 0; gap: 6px; }
   .card:not(.has-img) .card-body { padding-right: 104px; }
   .isaret-btn { background: rgb(255 255 255 / 0.92); box-shadow: 0 1px 4px rgb(23 40 42 / 0.18); color: #8d9a98; }
