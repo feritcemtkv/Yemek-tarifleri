@@ -138,24 +138,31 @@ label { display: block; font-size: 15px; font-weight: 600; margin: 16px 0 6px; }
   padding: 2px var(--kenar-sag) 28px var(--kenar);
 }
 .kutu {
-  position: relative; display: block; overflow: hidden; isolation: isolate; aspect-ratio: 4 / 5;
-  border: 0; padding: 0; border-radius: var(--r-buyuk); cursor: pointer;
-  background: var(--yuzey-2); color: #fff; text-align: left; font: inherit;
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+  gap: 18px; min-height: 148px; padding: 16px; border: 0; border-radius: var(--r-buyuk); cursor: pointer;
+  background: var(--yuzey); color: var(--murekkep); text-align: left; font: inherit;
+  box-shadow: inset 0 0 0 1px var(--cizgi);
 }
-.kutu.kutu-genis { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
-.kutu img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform 0.4s ease; }
-.kutu::after {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(to top, rgb(20 14 10 / 0.8) 0%, rgb(20 14 10 / 0.4) 36%, rgb(20 14 10 / 0) 60%);
+.kutu-daire {
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px;
+  background: color-mix(in srgb, var(--kat, var(--vurgu)) 14%, var(--yuzey));
+  color: var(--kat, var(--vurgu));
 }
-.kutu-yazi { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; }
-.kutu-ad { font: 650 19px/1.08 var(--baslik); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
-.kutu-genis .kutu-ad { font-size: 30px; letter-spacing: -0.03em; }
-.kutu-say { font-size: 13px; color: rgb(255 255 255 / 0.88); font-variant-numeric: tabular-nums; }
-.kutu-fotosuz, .kutu-favori { background: var(--vurgu); }
-.kutu-fotosuz::after, .kutu-favori::after { display: none; }
-.kutu-favori svg { position: absolute; top: 14px; left: 14px; width: 30px; height: 30px; fill: #fff; }
-.kutu:active img { transform: scale(1.03); }
+.kutu-ikon { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.kutu-yazi { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.kutu-ad { font: 650 19px/1.1 var(--baslik); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.kutu-say { font-size: 14px; color: var(--soluk); font-variant-numeric: tabular-nums; }
+.kutu-favori { --kat: var(--vurgu); }
+.kutu-favori .kutu-ikon { fill: currentColor; }
+
+/* İlk kategori (Et Yemeği) geniş: ikon solda, yazı sağda */
+.kutu.kutu-genis { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 18px; min-height: 0; padding: 18px; }
+.kutu-genis .kutu-daire { width: 84px; height: 84px; border-radius: 22px; }
+.kutu-genis .kutu-ikon { width: 54px; height: 54px; }
+.kutu-genis .kutu-ad { font-size: 28px; letter-spacing: -0.03em; }
+.kutu-genis .kutu-say { font-size: 15px; }
+
+.kutu:active { background: var(--yuzey-2); }
 .kutu:focus-visible { outline: 3px solid var(--vurgu); outline-offset: 3px; }
 
 /* =====================================================================
@@ -341,10 +348,13 @@ dialog p { margin: 0 0 16px; }
   .search-wrap { max-width: 620px; }
 
   .kutular { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding-bottom: 32px; }
-  .kutu.kutu-genis { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
-  .kutu-genis .kutu-ad { font-size: 38px; }
+  .kutu { min-height: 168px; padding: 18px; }
+  .kutu.kutu-genis { grid-column: span 2; grid-row: span 2; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 24px; }
+  .kutu-genis .kutu-daire { width: 120px; height: 120px; border-radius: 30px; }
+  .kutu-genis .kutu-ikon { width: 78px; height: 78px; stroke-width: 1.5; }
+  .kutu-genis .kutu-ad { font-size: 40px; }
   .kutu-ad { font-size: 20px; }
-  .kutu:hover img { transform: scale(1.04); }
+  .kutu:hover { box-shadow: inset 0 0 0 1px var(--cizgi), 0 8px 20px rgb(23 40 42 / 0.08); }
 
   .kat-bant { height: 200px; }
   .kat-bant h1 { font-size: 44px; }
@@ -415,5 +425,5 @@ dialog p { margin: 0 0 16px; }
 /* ---------- Hareket ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation-duration: 3s !important; }
-  .kutu:hover img, .kutu:active img, .btn:active:not(:disabled) { transform: none; }
+  .btn:active:not(:disabled) { transform: none; }
 }

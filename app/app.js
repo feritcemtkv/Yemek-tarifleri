@@ -228,39 +228,54 @@ function renderChips() {
   renderKutular(cats);
 }
 
-// Ana sayfa: her kategori, o kategoriden bir tarifin fotoğrafıyla gösterilir.
-// Yalnızca "Tümü" açıkken ve arama yokken. İlk kategori (sıralamada en üstteki) geniş kutu olur.
+// Kategori ikonları: Tabler Icons (MIT, tabler.io) ve aynı tarzda çizilmiş biftek, makarna, patates kızartması.
+const KAT_IKON = {
+ "et": "<path d=\"M4.2 9.4c1.5-3.6 5.4-5.6 9.6-5 4.3.6 7.2 3.6 6.6 7.2-.4 2.6-2.3 3.9-3.6 5.8-1.4 2.2-3.6 3.5-6.4 3.3-4.3-.3-7-3.7-6.8-7.2.1-1.5.3-2.8.6-4.1z\"/><path d=\"M13.8 7.2c2.2.4 3.9 1.9 4.1 3.8\"/><circle cx=\"9.6\" cy=\"12.4\" r=\"2\"/>",
+ "makarna": "<path d=\"M4 13h16a1 1 0 0 1 1 1a7 7 0 0 1 -7 7h-4a7 7 0 0 1 -7 -7a1 1 0 0 1 1 -1z\"/><path d=\"M6.5 13c0-2 1.3-3.3 2.8-3.3s2.2 1.3 3.7 1.3 2.3-1.3 3.7-1.3 2.4 1.3 2.4 3.3\"/><path d=\"M14.2 10.4l2.2-6.4\"/><path d=\"M15.2 3.2l.6-1.7\"/><path d=\"M16.8 3.8l.6-1.7\"/><path d=\"M15 4.3l2.6.9\"/>",
+ "atistirmalik": "<path d=\"M5 11h14l-1.6 9.1a1.1 1.1 0 0 1 -1.1.9h-9.6a1.1 1.1 0 0 1 -1.1 -.9z\"/><path d=\"M8 11l-1-7\"/><path d=\"M11 11v-8\"/><path d=\"M14 11l.6-7\"/><path d=\"M17 11l1.4-6\"/><path d=\"M5.6 14.5h12.8\"/>",
+ "tavuk": "<path d=\"M13.62 8.382l1.966 -1.967a2 2 0 1 1 3.414 -1.415a2 2 0 1 1 -1.413 3.414l-1.82 1.821\" /> <path d=\"M5.904 18.596c2.733 2.734 5.9 4 7.07 2.829c1.172 -1.172 -.094 -4.338 -2.828 -7.071c-2.733 -2.734 -5.9 -4 -7.07 -2.829c-1.172 1.172 .094 4.338 2.828 7.071\" /> <path d=\"M7.5 16l1 1\" /> <path d=\"M12.975 21.425c3.905 -3.906 4.855 -9.288 2.121 -12.021c-2.733 -2.734 -8.115 -1.784 -12.02 2.121\" />",
+ "deniz": "<path d=\"M16.69 7.44a6.973 6.973 0 0 0 -1.69 4.56c0 1.747 .64 3.345 1.699 4.571\" /> <path d=\"M2 9.504c7.715 8.647 14.75 10.265 20 2.498c-5.25 -7.761 -12.285 -6.142 -20 2.504\" /> <path d=\"M18 11v.01\" /> <path d=\"M11.5 10.5c-.667 1 -.667 2 0 3\" />",
+ "meze": "<path d=\"M4.519 20.008l16.481 -.008v-3.5a2 2 0 1 1 0 -4v-3.5h-16.722\" /> <path d=\"M21 9l-9.385 -4.992c-2.512 .12 -4.758 1.42 -6.327 3.425c-1.423 1.82 -2.288 4.221 -2.288 6.854c0 2.117 .56 4.085 1.519 5.721\" /> <path d=\"M15 13v.01\" /> <path d=\"M8 13v.01\" /> <path d=\"M11 16v.01\" />",
+ "corba": "<path d=\"M4 11h16a1 1 0 0 1 1 1v.5c0 1.5 -2.517 5.573 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.687 -1.054 -4 -5 -4 -6.5v-.5a1 1 0 0 1 1 -1\" /> <path d=\"M12 4a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2\" /> <path d=\"M16 4a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2\" /> <path d=\"M8 4a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2\" />",
+ "salata": "<path d=\"M4 11h16a1 1 0 0 1 1 1v.5c0 1.5 -2.517 5.573 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.687 -1.054 -4 -5 -4 -6.5v-.5a1 1 0 0 1 1 -1\" /> <path d=\"M18.5 11c.351 -1.017 .426 -2.236 .5 -3.714v-1.286h-2.256c-2.83 0 -4.616 .804 -5.64 2.076\" /> <path d=\"M5.255 11.008a12.204 12.204 0 0 1 -.255 -2.008v-1h1.755c.98 0 1.801 .124 2.479 .35\" /> <path d=\"M8 8l1 -4l4 2.5\" /> <path d=\"M13 11v-.5a2.5 2.5 0 1 0 -5 0v.5\" />",
+ "sos": "<path d=\"M4 11h16a1 1 0 0 1 1 1v.5c0 1.5 -2.517 5.573 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.687 -1.054 -4 -5 -4 -6.5v-.5a1 1 0 0 1 1 -1\" /> <path d=\"M8 7c1.657 0 3 -.895 3 -2s-1.343 -2 -3 -2s-3 .895 -3 2s1.343 2 3 2\" /> <path d=\"M11 5h9\" />",
+ "kahvalti": "<path d=\"M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0\" /> <path d=\"M14 3a5 5 0 0 1 4.872 6.13a3 3 0 0 1 .178 5.681a3 3 0 1 1 -4.684 3.626a5 5 0 1 1 -8.662 -5a5 5 0 1 1 4.645 -8.856a4.982 4.982 0 0 1 3.651 -1.585l0 .004\" />",
+ "tatli": "<path d=\"M3 20h18v-8a3 3 0 0 0 -3 -3h-12a3 3 0 0 0 -3 3v8\" /> <path d=\"M3 14.803c.312 .135 .654 .204 1 .197a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1c.35 .007 .692 -.062 1 -.197\" /> <path d=\"M12 4l1.465 1.638a2 2 0 1 1 -3.015 .099l1.55 -1.737\" />",
+ "hamur": "<path d=\"M5.628 11.283l5.644 -5.637c2.665 -2.663 5.924 -3.747 8.663 -1.205l.188 .181a2.987 2.987 0 0 1 0 4.228l-11.287 11.274a3 3 0 0 1 -4.089 .135l-.143 -.135c-2.728 -2.724 -1.704 -6.117 1.024 -8.841\" /> <path d=\"M9.5 7.5l1.5 3.5\" /> <path d=\"M6.5 10.5l1.5 3.5\" /> <path d=\"M12.5 4.5l1.5 3.5\" />",
+ "icecek": "<path d=\"M5 11h14v-3h-14l0 3\" /> <path d=\"M17.5 11l-1.5 10h-8l-1.5 -10\" /> <path d=\"M6 8v-1a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v1\" /> <path d=\"M15 5v-2\" />",
+ "favori": "<path d=\"M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572\" />",
+ "diger": "<path d=\"M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3\" />"
+};
+
+function katIkon(c, favori = false) {
+  const yol = favori ? KAT_IKON.favori : (KAT_IKON[katRenk(c)] || KAT_IKON.diger);
+  return `<svg class="kutu-ikon" viewBox="0 0 24 24" aria-hidden="true">${yol}</svg>`;
+}
+
+// Kategori sayfasının şeridi için: o kategoriden en son eklenen, kapağı olan tarifin fotoğrafı.
 function kategoriFotosu(liste) {
-  const r = liste.find((x) => x.kapak);   // en son eklenen, kapağı olan tarif
+  const r = liste.find((x) => x.kapak);
   return r ? fileUrl(r, 'kapak', '800x600') : '';
 }
+
+// Ana sayfa: her kategori kendi renginde büyük bir ikonla. Yalnızca "Tümü" açıkken ve arama yokken.
 function renderKutular(cats) {
   const kutu = $('kutular');
   const goster = state.filter.category === 'Tümü' && !state.filter.q && cats.length > 2;
   kutu.hidden = !goster;
-  $('chips').hidden = goster;   // kutular görünürken üstteki düğme satırı tekrar etmesin
+  $('chips').hidden = goster;
   if (!goster) return;
-  const ogeler = cats.slice(2).map((c) => ({ c, liste: state.recipes.filter((r) => r.category === c) }));
-  const favoriler = state.recipes.filter((r) => r.favorite);
-  if (favoriler.length) ogeler.push({ c: 'Favoriler', liste: favoriler, favori: true });
-  kutu.innerHTML = ogeler.map(({ c, liste, favori }, i) => {
-    if (favori) {
-      return `
-    <button class="kutu kutu-favori" data-cat="Favoriler">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>
-      <span class="kutu-yazi"><span class="kutu-ad">Favoriler</span><span class="kutu-say">${liste.length} tarif</span></span>
-    </button>`;
-    }
-    const foto = kategoriFotosu(liste);
-    return `
-    <button class="kutu${i === 0 ? ' kutu-genis' : ''}${foto ? '' : ' kutu-fotosuz'}" data-cat="${esc(c)}">
-      ${foto ? `<img src="${esc(foto)}" alt="" decoding="async">` : ''}
+  const ogeler = cats.slice(2).map((c) => ({ c, n: state.recipes.filter((r) => r.category === c).length }));
+  const favori = state.recipes.filter((r) => r.favorite).length;
+  if (favori) ogeler.push({ c: 'Favoriler', n: favori, favori: true });
+  kutu.innerHTML = ogeler.map(({ c, n, favori: f }, i) => `
+    <button class="kutu${i === 0 ? ' kutu-genis' : ''}${f ? ' kutu-favori' : katSinif(c)}" data-cat="${esc(c)}">
+      <span class="kutu-daire">${katIkon(c, f)}</span>
       <span class="kutu-yazi">
         <span class="kutu-ad">${esc(c)}</span>
-        <span class="kutu-say">${liste.length} tarif</span>
+        <span class="kutu-say">${n} tarif</span>
       </span>
-    </button>`;
-  }).join('');
+    </button>`).join('');
 }
 
 // Bilgisayarda soldaki menü: kategoriler ve tarif sayıları.
