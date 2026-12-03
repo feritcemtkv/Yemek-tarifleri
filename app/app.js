@@ -112,7 +112,7 @@ function toRecord(r) {
   };
 }
 
-const TEXT_FIELDS = ['porsiyon', 'hazirlik', 'pisirme', 'notlar', 'thermomix', 'yazar'];
+const TEXT_FIELDS = ['porsiyon', 'hazirlik', 'pisirme', 'notlar', 'thermomix', 'yazar', 'grup', 'alternatif'];
 
 function fileUrl(r, field, thumb) {
   if (!r?.[field]) return '';
@@ -341,7 +341,7 @@ function matches(r) {
   if (!q) return true;
   let hay = aramaMetni.get(r);
   if (hay === undefined) {
-    hay = katla([r.title, r.category, r.notlar, ...(r.ingredients || [])].join(' '));
+    hay = katla([r.title, r.grup, r.alternatif, r.category, r.notlar, ...(r.ingredients || [])].join(' '));
     aramaMetni.set(r, hay);
   }
   return katla(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
@@ -357,7 +357,13 @@ function renderList() {
     renderJobs();
     return;
   }
-  const list = state.recipes.filter(matches);
+  // Aynı gruptaki alternatifler listede tek satır: ilk (en yeni) eşleşen gösterilir.
+  const grupAdet = {};
+  const list = state.recipes.filter(matches).filter((r) => {
+    if (!r.grup) return true;
+    grupAdet[r.grup] = (grupAdet[r.grup] || 0) + 1;
+    return grupAdet[r.grup] === 1;
+  });
   const gruplu = state.filter.category === 'Tümü' || state.filter.category === 'Favoriler';
   if (gruplu) list.sort((a, b) => kategoriKarsilastir(a.category || '', b.category || ''));   // sıralama kararlı: grup içinde en yeni üstte
   const adet = {};
@@ -368,7 +374,7 @@ function renderList() {
     const baslik = gruplu && k !== onceki
       ? `<li class="grup-baslik${katSinif(k)}"><h2>${esc(k || 'Diğer')}</h2><span>${adet[k]} tarif</span></li>` : '';
     onceki = k;
-    return baslik + kart(r);
+    return baslik + kart(r, r.grup ? grupAlternatifleri(r).length : 0);
   }).join('');
 
   renderJobs();
@@ -392,7 +398,20 @@ function isaretDugmeleri(r) {
         aria-pressed="${!!r.favorite}" aria-label="Beğendim" title="Beğendim"><svg viewBox="0 0 24 24" aria-hidden="true">${KALP_YOL}</svg></button>
     </div>`;
 }
-function kart(r) {
+// Bir tarifin grubundaki tüm alternatifler, eklenme sırasıyla (sekmeler hep aynı sırada).
+function grupAlternatifleri(r) {
+  if (!r?.grup) return [r];
+  return state.recipes.filter((x) => x.grup === r.grup).sort((a, b) => (a.created < b.created ? -1 : a.created > b.created ? 1 : 0));
+}
+
+function kart(r, alt = 0) {
+  if (alt > 1) return `
+    <li class="kart-satir"><button class="card has-img${katSinif(r.category)}" data-id="${esc(r.id)}">
+      ${r.kapak ? `<img class="card-img" src="${esc(fileUrl(r, 'kapak', '400x400f'))}" alt="" loading="lazy">`
+        : `<span class="card-img card-ikon">${katIkon(r.category)}</span>`}
+      <div class="card-body"><div class="card-title">${esc(r.grup)}</div>
+        <div class="card-alt">${alt} alternatif</div></div>
+    </button></li>`;
   return `
     <li class="kart-satir"><button class="card has-img${katSinif(r.category)}" data-id="${esc(r.id)}">
       ${r.kapak ? `<img class="card-img" src="${esc(fileUrl(r, 'kapak', '400x400f'))}"
@@ -458,7 +477,14 @@ function renderDetail(r) {
     ? `<div class="detail-media"><video controls playsinline preload="none" src="${esc(fileUrl(r, 'video'))}"${kapak ? ` poster="${esc(kapak)}"` : ''}></video></div>`
     : (kapak ? `<div class="detail-media"><img src="${esc(kapak)}" alt=""></div>` : '');
   const meta = [['Porsiyon', r.porsiyon], ['Hazırlık', r.hazirlik], ['Pişirme', r.pisirme]].filter(([, v]) => v);
+  const alternatifler = grupAlternatifleri(r);
+  const sekmeler = alternatifler.length > 1 ? `
+    <div class="alt-sekme" role="tablist" aria-label="${esc(r.grup)} alternatifleri">
+      ${alternatifler.map((x, i) => `<button role="tab" data-alt="${esc(x.id)}" aria-selected="${x.id === r.id}">
+        <b>${i + 1}</b>${esc(x.alternatif || x.yazar || x.title)}</button>`).join('')}
+    </div>` : '';
   $('detail').innerHTML = `
+    ${sekmeler}
     ${media}
     <div class="detail-body">
     ${r.category ? `<div class="kat-etiket${katSinif(r.category)}">${esc(r.category)}</div>` : ''}
@@ -481,10 +507,18 @@ function renderDetail(r) {
   `;
   $('detail').classList.toggle('has-media', !!media);
 
+  $('detail').querySelector('.alt-sekme [aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   $('wake-toggle')?.addEventListener('change', (e) => (e.target.checked ? holdWake() : releaseWake()));
   setFavButton(r.favorite);
   setYaptimButton(r.yapildi);
 }
+
+$('detail').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-alt]');
+  if (!b || b.getAttribute('aria-selected') === 'true') return;
+  yerel({ tur: 'titresim', stil: 'hafif' });
+  openDetail(b.dataset.alt, { push: false });
+});
 
 function safeUrl(u) {
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; }
@@ -570,7 +604,7 @@ function fillForm(r) {
   $('f-ingredients').value = (r.ingredients || []).join('\n');
   $('f-instructions').value = r.instructions || '';
   $('f-url').value = r.url || '';
-  for (const k of ['porsiyon', 'hazirlik', 'pisirme', 'notlar', 'thermomix']) $('f-' + k).value = r[k] || '';
+  for (const k of ['porsiyon', 'hazirlik', 'pisirme', 'notlar', 'thermomix', 'grup', 'alternatif']) $('f-' + k).value = r[k] || '';
   $('f-kapak').value = '';
   const onizleme = $('f-kapak-onizleme');
   const url = r.id ? fileUrl(r, 'kapak', '400x400f') : '';
@@ -596,7 +630,7 @@ function readForm() {
     favorite: state.editing?.favorite,
     yapildi: state.editing?.yapildi,
     yazar: state.editing?.yazar,
-    ...Object.fromEntries(['porsiyon', 'hazirlik', 'pisirme', 'notlar', 'thermomix'].map((k) => [k, $('f-' + k).value])),
+    ...Object.fromEntries(['porsiyon', 'hazirlik', 'pisirme', 'notlar', 'thermomix', 'grup', 'alternatif'].map((k) => [k, $('f-' + k).value])),
   });
 }
 

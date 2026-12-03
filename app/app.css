@@ -323,6 +323,7 @@ img.kutu-ikon.kutu-resim { display: block; width: 100%; height: 100%; object-fit
 .ig-metin textarea { margin-top: 8px; }
 .group-title { font-size: 15px; font-weight: 600; color: var(--soluk); margin: 28px 4px 8px; }
 .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kapak-sec { display: flex; gap: 12px; align-items: center; }
 .kapak-sec img { width: 64px; height: 64px; border-radius: var(--r-kucuk); object-fit: cover; flex: none; }
 .kapak-sec input { padding: 9px; font-size: 15px; }
@@ -461,3 +462,22 @@ dialog p { margin: 0 0 16px; }
   *, *::before, *::after { transition: none !important; animation-duration: 3s !important; }
   .btn:active:not(:disabled) { transform: none; }
 }
+
+/* Alternatifler: listede "4 alternatif", tarifte üstte kaydırılabilir sekmeler */
+.card-alt { margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--vurgu); }
+.alt-sekme {
+  display: flex; gap: 8px; overflow-x: auto; margin: 4px calc(-1 * var(--kenar-sag)) 14px calc(-1 * var(--kenar)); padding: 2px var(--kenar-sag) 4px var(--kenar);
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.alt-sekme::-webkit-scrollbar { display: none; }
+.alt-sekme button {
+  flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 8px;
+  border: 1px solid var(--cizgi); border-radius: 999px; background: var(--yuzey); color: var(--murekkep);
+  font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.alt-sekme button b {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
+  background: var(--yuzey-2); color: var(--soluk); font-size: 14px;
+}
+.alt-sekme button[aria-selected="true"] { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+.alt-sekme button[aria-selected="true"] b { background: rgb(255 255 255 / 0.22); color: #fff; }
