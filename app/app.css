@@ -454,6 +454,9 @@ dialog p { margin: 0 0 16px; }
   .detail.has-media { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 640px); gap: 40px; align-items: start; }
   .detail.has-media .detail-media { position: sticky; top: calc(64px + var(--ust)); margin: 0; max-width: none; aspect-ratio: 3 / 4; max-height: none; }
   .detail:not(.has-media) .detail-body { max-width: 640px; }
+  /* Alternatif sekmeleri iki sütunun üstünde tek satır */
+  .detail.has-media .alt-sekme { grid-column: 1 / -1; margin: 0 0 -16px; padding: 2px 0 4px; }
+  .detail:not(.has-media) .alt-sekme { margin: 0 0 14px; padding: 2px 0 4px; max-width: 640px; }
   .detail h1 { font-size: 36px; }
 }
 

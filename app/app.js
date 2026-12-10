@@ -123,7 +123,10 @@ function fileUrl(r, field, thumb) {
 async function fetchAll() {
   const out = [];
   for (let page = 1; page < 100; page++) {
-    const data = await api(`/api/collections/${COLLECTION}/records?page=${page}&perPage=200&sort=-created&skipTotal=1`);
+    const yol = `/api/collections/${COLLECTION}/records?page=${page}&perPage=200&sort=-created&skipTotal=1`;
+    let data = await api(yol);
+    if (!Array.isArray(data?.items)) data = await api(yol);   // yarım gelen yanıtı bir kez daha dene
+    if (!Array.isArray(data?.items)) throw new ApiError('Tarifler yüklenemedi, biraz sonra tekrar dene.', 0);
     out.push(...data.items);
     if (data.items.length < 200) break;
   }
