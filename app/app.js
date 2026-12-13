@@ -326,12 +326,15 @@ function renderKatBant() {
   $('btn-settings').hidden = !anaSayfa;
   const bant = $('kat-bant');
   bant.hidden = anaSayfa;
-  if (anaSayfa) return;
+  if (anaSayfa) { state.siralama = false; return; }
   const liste = kat === 'Favoriler' ? state.recipes.filter((r) => r.favorite) : state.recipes.filter((r) => r.category === kat);
   const favori = kat === 'Favoriler';
   bant.className = `kat-bant${favori ? ' kutu-favori' : katSinif(kat)}`;
+  const siralanabilir = !favori && !state.filter.q && liste.length > 1;
+  if (!siralanabilir) state.siralama = false;
   bant.innerHTML = `<span class="kutu-daire">${katIkon(kat, favori)}</span>
-    <div class="kat-bant-yazi"><h1>${esc(kat)}</h1><span>${liste.length} tarif</span></div>`;
+    <div class="kat-bant-yazi"><h1>${esc(kat)}</h1><span>${state.siralama ? 'Sürükleyerek sırala' : `${liste.length} tarif`}</span></div>
+    ${siralanabilir ? `<button class="btn ${state.siralama ? 'primary' : 'secondary'} sm sirala-btn" id="btn-sirala">${state.siralama ? 'Bitti' : 'Sırala'}</button>` : ''}`;
 }
 $('chips').addEventListener('click', kategoriSec);
 $('side-nav').addEventListener('click', kategoriSec);
@@ -362,7 +365,7 @@ function renderList() {
   }
   // Aynı gruptaki alternatifler listede tek satır: ilk (en yeni) eşleşen gösterilir.
   const grupAdet = {};
-  const list = state.recipes.filter(matches).filter((r) => {
+  const list = siraSirala(state.recipes.filter(matches)).filter((r) => {
     if (!r.grup) return true;
     grupAdet[r.grup] = (grupAdet[r.grup] || 0) + 1;
     return grupAdet[r.grup] === 1;
@@ -379,6 +382,7 @@ function renderList() {
     onceki = k;
     return baslik + kart(r, r.grup ? grupAlternatifleri(r).length : 0);
   }).join('');
+  $('cards').classList.toggle('siralama', !!state.siralama);
 
   renderJobs();
   const empty = $('empty');
@@ -408,6 +412,15 @@ function grupAlternatifleri(r) {
 }
 
 function kart(r, alt = 0) {
+  if (state.siralama) return `
+    <li class="kart-satir siralanir" data-sira-id="${esc(r.id)}"><div class="card has-img${katSinif(r.category)}">
+      ${r.kapak ? `<img class="card-img" src="${esc(fileUrl(r, 'kapak', '400x400f'))}" alt="" loading="lazy">`
+        : `<span class="card-img card-ikon">${katIkon(r.category)}</span>`}
+      <div class="card-body"><div class="card-title">${esc(alt > 1 ? r.grup : r.title)}</div>
+        ${alt > 1 ? `<div class="card-alt">${alt} alternatif</div>` : ''}</div>
+      <span class="tutamak" aria-label="Taşımak için basılı tutup sürükle" role="img">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>
+    </div></li>`;
   if (alt > 1) return `
     <li class="kart-satir"><button class="card has-img${katSinif(r.category)}" data-id="${esc(r.id)}">
       ${r.kapak ? `<img class="card-img" src="${esc(fileUrl(r, 'kapak', '400x400f'))}" alt="" loading="lazy">`
@@ -431,11 +444,118 @@ $('empty').addEventListener('click', (e) => {
 });
 
 $('cards').addEventListener('click', (e) => {
+  if (state.siralama) return;
   const isaret = e.target.closest('[data-isaret]');
   if (isaret) { listedenIsaretle(isaret); return; }
   const b = e.target.closest('[data-id]');
   if (b) openDetail(b.dataset.id);
 });
+
+/* ---------- Elle sıralama ---------- */
+// sira 0 olanlar (yeni eklenenler) en üstte, en yeni önce; sonra kullanıcının verdiği sıra.
+function siraSirala(list) {
+  return list.map((r, i) => [r, i]).sort(([a, ia], [b, ib]) => {
+    const sa = a.sira || 0, sb = b.sira || 0;
+    if (!sa !== !sb) return sa ? 1 : -1;
+    return (sa - sb) || (ia - ib);
+  }).map(([r]) => r);
+}
+
+$('kat-bant').addEventListener('click', async (e) => {
+  if (!e.target.closest('#btn-sirala')) return;
+  if (!state.siralama) { state.siralama = true; yerel({ tur: 'titresim', stil: 'hafif' }); renderList(); return; }
+  await siraKaydet();
+});
+
+async function siraKaydet() {
+  const btn = $('btn-sirala');
+  const kat = state.filter.category;
+  const ids = [...$('cards').querySelectorAll('[data-sira-id]')].map((li) => li.dataset.siraId);
+  const degisen = [];
+  ids.forEach((id, i) => {
+    const r = state.recipes.find((x) => x.id === id);
+    if (!r) return;
+    const uyeler = r.grup ? state.recipes.filter((x) => x.grup === r.grup && x.category === kat) : [r];
+    for (const u of uyeler) if ((u.sira || 0) !== i + 1) degisen.push([u, i + 1]);
+  });
+  if (btn) { btn.disabled = true; btn.textContent = 'Kaydediliyor…'; }
+  let hata = 0;
+  const kuyruk = degisen.slice();
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (kuyruk.length) {
+      const [u, sira] = kuyruk.shift();
+      try {
+        const rec = await api(`/api/collections/${COLLECTION}/records/${u.id}`, { method: 'PATCH', body: { sira } });
+        const i = state.recipes.findIndex((x) => x.id === rec.id);
+        if (i >= 0) state.recipes[i] = rec;
+      } catch { hata++; }
+    }
+  }));
+  store.set('recipes_cache', state.recipes);
+  if (hata) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Bitti'; }
+    toast('Sıranın bir kısmı kaydedilemedi. Bağlantını kontrol edip tekrar "Bitti"ye bas.');
+    return;
+  }
+  state.siralama = false;
+  renderList();
+  toast(degisen.length ? 'Sıra kaydedildi.' : 'Sıra değişmedi.');
+}
+
+// Tutamaktan basılı tutup sürükle. Parmak ekranın üst/alt kenarına gelince sayfa kendiliğinden kayar.
+(() => {
+  let li = null, baslaY = 0, sonY = 0, kaydir = 0, kare = 0;
+  const liste = $('cards');
+  function konumla() {
+    const satirlar = [...liste.querySelectorAll('[data-sira-id]')].filter((x) => x !== li);
+    li.style.transform = '';
+    const ust = li.getBoundingClientRect().top;
+    let hedef = null;
+    for (const x of satirlar) {
+      const k = x.getBoundingClientRect();
+      if (sonY < k.top + k.height / 2) { hedef = x; break; }
+    }
+    if (hedef !== li.nextElementSibling) {
+      if (hedef) liste.insertBefore(li, hedef); else liste.appendChild(li);
+    }
+    const yeniUst = li.getBoundingClientRect().top;
+    li.style.transform = `translateY(${sonY - baslaY - (yeniUst - ust) - 0}px)`;
+    baslaY += yeniUst - ust;
+  }
+  function dongu() {
+    if (!li) return;
+    const kenar = 90;
+    kaydir = sonY < kenar ? -Math.ceil((kenar - sonY) / 6) : sonY > innerHeight - kenar ? Math.ceil((sonY - innerHeight + kenar) / 6) : 0;
+    if (kaydir) { const once = scrollY; scrollBy(0, kaydir); baslaY -= scrollY - once; konumla(); }
+    kare = requestAnimationFrame(dongu);
+  }
+  liste.addEventListener('pointerdown', (e) => {
+    const tut = e.target.closest('.tutamak');
+    if (!tut || !state.siralama) return;
+    e.preventDefault();
+    li = tut.closest('li');
+    baslaY = sonY = e.clientY;
+    li.classList.add('tasiniyor');
+    tut.setPointerCapture(e.pointerId);
+    yerel({ tur: 'titresim', stil: 'hafif' });
+    kare = requestAnimationFrame(dongu);
+  });
+  liste.addEventListener('pointermove', (e) => {
+    if (!li) return;
+    sonY = e.clientY;
+    li.style.transform = `translateY(${sonY - baslaY}px)`;
+    konumla();
+  });
+  function birak() {
+    if (!li) return;
+    cancelAnimationFrame(kare);
+    li.classList.remove('tasiniyor');
+    li.style.transform = '';
+    li = null;
+  }
+  liste.addEventListener('pointerup', birak);
+  liste.addEventListener('pointercancel', birak);
+})();
 
 let searchTimer;
 function aramayiUygula() {

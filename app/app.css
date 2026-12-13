@@ -484,3 +484,20 @@ dialog p { margin: 0 0 16px; }
 }
 .alt-sekme button[aria-selected="true"] { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
 .alt-sekme button[aria-selected="true"] b { background: rgb(255 255 255 / 0.22); color: #fff; }
+
+/* Elle sıralama: kategori şeridinde "Sırala/Bitti", satırlarda sürükleme tutamağı */
+.kat-bant .sirala-btn { margin-left: auto; flex: none; min-height: 44px; }
+.cards.siralama .kart-satir .card { cursor: default; }
+.cards.siralama .kart-satir .card-body { padding-bottom: 2px; padding-right: 52px; }
+.tutamak {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px;
+  color: var(--soluk); touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none;
+}
+.tutamak svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.cards > li.tasiniyor {
+  z-index: 5; background: var(--yuzey); border-radius: var(--r-kucuk);
+  box-shadow: 0 10px 28px rgb(23 40 42 / 0.22); transition: box-shadow .15s;
+}
+.cards > li.tasiniyor::before, .cards > li.tasiniyor + li::before { display: none; }
+.cards > li.tasiniyor .tutamak { cursor: grabbing; color: var(--vurgu); }
